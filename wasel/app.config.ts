@@ -1,0 +1,67 @@
+import type { ExpoConfig } from "expo/config";
+
+// معرّف التطبيق — غيّره لمعرّف خاص فيك قبل أول نشر، ولا تغيّره بعدها
+const bundleId = "com.wasel.delivery";
+
+const config: ExpoConfig = {
+  name: "واصل — إدارة التوصيل",
+  slug: "wasel-delivery",
+  version: "1.0.0",
+  orientation: "portrait",
+  icon: "./assets/images/icon.png",
+  scheme: "wasel",
+  userInterfaceStyle: "light",
+  splash: {
+    image: "./assets/images/icon.png",
+    resizeMode: "contain",
+    backgroundColor: "#0E7490",
+  },
+  extra: {
+    // دعم الكتابة من اليمين لليسار
+    supportsRTL: true,
+    forcesRTL: true,
+    apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? "",
+    // رابط موقع التتبع بعد نشر نسخة الويب (مثال: https://wasel.expo.app)
+    trackBaseUrl: process.env.EXPO_PUBLIC_TRACK_BASE_URL ?? "",
+  },
+  ios: {
+    supportsTablet: true,
+    bundleIdentifier: bundleId,
+    infoPlist: {
+      ITSAppUsesNonExemptEncryption: false,
+    },
+  },
+  android: {
+    package: bundleId,
+    adaptiveIcon: {
+      foregroundImage: "./assets/images/icon.png",
+      backgroundColor: "#0E7490",
+    },
+    permissions: ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"],
+    config: {
+      // ضع مفتاح Google Maps في متغير البيئة GOOGLE_MAPS_API_KEY (مطلوب للخريطة على أندرويد)
+      googleMaps: { apiKey: process.env.GOOGLE_MAPS_API_KEY ?? "" },
+    },
+  },
+  web: {
+    bundler: "metro",
+    output: "single",
+    favicon: "./assets/images/icon.png",
+  },
+  plugins: [
+    "expo-router",
+    "expo-notifications",
+    [
+      "expo-location",
+      {
+        locationWhenInUsePermission:
+          "يستخدم واصل موقعك لعرض مكان السائق على الخريطة أثناء التوصيل.",
+      },
+    ],
+  ],
+  experiments: {
+    typedRoutes: false,
+  },
+};
+
+export default config;

@@ -1,0 +1,226 @@
+import { Ionicons } from "@expo/vector-icons";
+import React from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TextInputProps,
+  View,
+  ViewStyle,
+} from "react-native";
+import { colors } from "../theme";
+
+export function Card({ children, style, onPress }: { children: React.ReactNode; style?: ViewStyle; onPress?: () => void }) {
+  if (onPress)
+    return (
+      <Pressable onPress={onPress} style={({ pressed }) => [s.card, style, pressed && { opacity: 0.85 }]}>
+        {children}
+      </Pressable>
+    );
+  return <View style={[s.card, style]}>{children}</View>;
+}
+
+export function Title({ children }: { children: React.ReactNode }) {
+  return <Text style={s.title}>{children}</Text>;
+}
+
+export function Muted({ children, style }: { children: React.ReactNode; style?: object }) {
+  return <Text style={[s.muted, style]}>{children}</Text>;
+}
+
+export function Row({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
+  return <View style={[s.row, style]}>{children}</View>;
+}
+
+type BtnVariant = "primary" | "outline" | "danger" | "ghost";
+export function Button({
+  label,
+  onPress,
+  variant = "primary",
+  icon,
+  disabled,
+  style,
+}: {
+  label: string;
+  onPress: () => void;
+  variant?: BtnVariant;
+  icon?: keyof typeof Ionicons.glyphMap;
+  disabled?: boolean;
+  style?: ViewStyle;
+}) {
+  const bg =
+    variant === "primary" ? colors.primary : variant === "danger" ? colors.danger : variant === "outline" ? "#fff" : "transparent";
+  const fg = variant === "primary" || variant === "danger" ? "#fff" : variant === "outline" ? colors.primary : colors.muted;
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      style={({ pressed }) => [
+        s.btn,
+        { backgroundColor: bg, borderColor: variant === "outline" ? colors.primary : bg, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 },
+        style,
+      ]}
+    >
+      {icon && <Ionicons name={icon} size={18} color={fg} />}
+      <Text style={[s.btnText, { color: fg }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export function Badge({ label, color }: { label: string; color: string }) {
+  return (
+    <View style={[s.badge, { backgroundColor: color + "1A" }]}>
+      <View style={[s.dot, { backgroundColor: color }]} />
+      <Text style={[s.badgeText, { color }]}>{label}</Text>
+    </View>
+  );
+}
+
+export function Field({ label, ...props }: TextInputProps & { label: string }) {
+  return (
+    <View style={{ marginBottom: 14 }}>
+      <Text style={s.label}>{label}</Text>
+      <TextInput placeholderTextColor="#94A3B8" {...props} style={[s.input, props.multiline && { minHeight: 80, textAlignVertical: "top" }]} />
+    </View>
+  );
+}
+
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>
+      {options.map((o) => {
+        const active = o.value === value;
+        return (
+          <Pressable key={o.value} onPress={() => onChange(o.value)} style={[s.chip, active && s.chipActive]}>
+            <Text style={[s.chipText, active && { color: "#fff" }]}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+export function StatCard({
+  label,
+  value,
+  icon,
+  color = colors.primary,
+}: {
+  label: string;
+  value: string | number;
+  icon: keyof typeof Ionicons.glyphMap;
+  color?: string;
+}) {
+  return (
+    <View style={[s.card, s.stat]}>
+      <View style={[s.statIcon, { backgroundColor: color + "1A" }]}>
+        <Ionicons name={icon} size={20} color={color} />
+      </View>
+      <Text style={s.statValue}>{value}</Text>
+      <Text style={s.muted}>{label}</Text>
+    </View>
+  );
+}
+
+export function Empty({ text, icon = "file-tray-outline" }: { text: string; icon?: keyof typeof Ionicons.glyphMap }) {
+  return (
+    <View style={s.empty}>
+      <Ionicons name={icon} size={42} color="#CBD5E1" />
+      <Text style={[s.muted, { marginTop: 8 }]}>{text}</Text>
+    </View>
+  );
+}
+
+export function Loading() {
+  return (
+    <View style={[s.empty, { flex: 1 }]}>
+      <ActivityIndicator color={colors.primary} size="large" />
+    </View>
+  );
+}
+
+export function Fab({ onPress, icon = "add" }: { onPress: () => void; icon?: keyof typeof Ionicons.glyphMap }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [s.fab, pressed && { opacity: 0.85 }]}>
+      <Ionicons name={icon} size={28} color="#fff" />
+    </Pressable>
+  );
+}
+
+export const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.bg },
+  content: { padding: 16, paddingBottom: 100 },
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  title: { fontSize: 17, fontWeight: "700", color: colors.text, marginBottom: 10, textAlign: "left" },
+  muted: { fontSize: 13, color: colors.muted, textAlign: "left" },
+  text: { fontSize: 15, color: colors.text, textAlign: "left" },
+  bold: { fontSize: 15, fontWeight: "700", color: colors.text, textAlign: "left" },
+  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  btn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    borderWidth: 1.5,
+  },
+  btnText: { fontSize: 15, fontWeight: "700" },
+  badge: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 20 },
+  dot: { width: 7, height: 7, borderRadius: 4 },
+  badgeText: { fontSize: 12, fontWeight: "700" },
+  label: { fontSize: 13, color: colors.muted, marginBottom: 6, fontWeight: "600", textAlign: "left" },
+  input: {
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    fontSize: 15,
+    color: colors.text,
+    textAlign: "left", // في وضع RTL تعني بداية السطر (اليمين)
+  },
+  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: "#fff", borderWidth: 1, borderColor: colors.border },
+  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipText: { fontSize: 14, fontWeight: "600", color: colors.text },
+  stat: { flex: 1, minWidth: "45%", alignItems: "flex-start" },
+  statIcon: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", marginBottom: 8 },
+  statValue: { fontSize: 22, fontWeight: "800", color: colors.text },
+  empty: { alignItems: "center", justifyContent: "center", paddingVertical: 40 },
+  fab: {
+    position: "absolute",
+    bottom: 24,
+    left: 20,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+    elevation: 5,
+    shadowColor: "#000",
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+  },
+});
