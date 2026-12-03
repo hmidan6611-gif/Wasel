@@ -315,35 +315,55 @@ export function managementInsights(data: AppData, company: Company): Insight[] {
 
 const has = (q: string, ...words: string[]) => words.some((w) => q.includes(w));
 
+/**
+ * كلمات كل نوع سؤال بالخمس لغات (عربي، English، اردو، हिन्दी، বাংলা).
+ * السائق أو المدير يسأل بلغته والمساعد يفهم ويجاوب بلغة التطبيق.
+ */
+const INTENT = {
+  today: ["اليوم", "today", "آج", "आज", "aaj", "আজ"],
+  month: ["شهر", "month", "مہینے", "مہینہ", "ماہ", "महीने", "महीना", "মাস"],
+  health: ["صحة", "وضع الشركة", "تقييم الشركة", "مؤشر", "health", "how's the company", "how is the company", "company status", "score", "صحت", "کمپنی کی حالت", "स्वास्थ्य", "कंपनी की हालत", "कंपनी की स्थिति", "স্বাস্থ্য", "কোম্পানির অবস্থা"],
+  late: ["متأخر", "تأخير", "تأخر", "late", "delay", "overdue", "لیٹ", "تاخیر", "دیر", "लेट", "देरी", "देर", "দেরি", "বিলম্ব"],
+  earnings: ["أرباح", "ربح", "دخل", "عمول", "فلوس", "مبيعات", "profit", "earning", "revenue", "income", "sales", "money", "commission", "منافع", "کمائی", "آمدنی", "فروخت", "پیسے", "मुनाफ़ा", "मुनाफा", "कमाई", "आय", "बिक्री", "पैसे", "লাভ", "আয়", "বিক্রি", "টাকা", "উপার্জন"],
+  pick: ["مين يوصل", "أنسب سائق", "انسب سائق", "مين أعين", "اختار سائق", "which driver", "who should deliver", "who should i assign", "assign", "suggest", "کون سا ڈرائیور", "کس کو دوں", "कौन सा ड्राइवर", "किसे दूं", "কোন ড্রাইভার", "কাকে দেব"],
+  best: ["أفضل سائق", "احسن سائق", "أحسن سائق", "أنشط", "best driver", "top driver", "most active", "بہترین ڈرائیور", "सबसे अच्छा ड्राइवर", "बेस्ट ड्राइवर", "सर्वश्रेष्ठ", "সেরা ড্রাইভার"],
+  complaints: ["شكو", "شكاوى", "complain", "شکایت", "शिकायत", "অভিযোগ"],
+  cancel: ["إلغاء", "ملغي", "الغاء", "الإلغاءات", "cancel", "منسوخ", "کینسل", "रद्द", "कैंसिल", "বাতিল"],
+  violations: ["مخالف", "violation", "penalt", "خلاف ورزی", "उल्लंघन", "লঙ্ঘন"],
+  anomalies: ["غير طبيعي", "مشاكل", "تنبيه", "شذوذ", "شنو الوضع", "ملخص", "unusual", "problem", "issue", "alert", "summary", "what's up", "مسئل", "مسائل", "خلاصہ", "समस्या", "सारांश", "সমস্যা", "সারাংশ"],
+  orders: ["طلب", "كم", "order", "how many", "آرڈر", "کتنے", "ऑर्डर", "कितने", "অর্ডার", "কত"],
+};
+const is = (q: string, intent: keyof typeof INTENT) => has(q, ...INTENT[intent]);
+
 /** أسئلة الإدارة بلغة عادية — يفهم كلمات مفتاحية ويجاوب من البيانات */
 export function askAssistant(question: string, data: AppData, company: Company): string {
   const q = question.trim().toLowerCase();
   const fmt = (n: number) => tr("{0} د.ك", n.toFixed(3));
   const startToday = new Date();
   startToday.setHours(0, 0, 0, 0);
-  const range = has(q, "اليوم") ? startToday.getTime() : has(q, "شهر") ? Date.now() - 30 * DAY : Date.now() - 7 * DAY;
-  const rangeLabel = has(q, "اليوم") ? tr("اليوم") : has(q, "شهر") ? tr("آخر 30 يوم") : tr("آخر 7 أيام");
+  const range = is(q, "today") ? startToday.getTime() : is(q, "month") ? Date.now() - 30 * DAY : Date.now() - 7 * DAY;
+  const rangeLabel = is(q, "today") ? tr("اليوم") : is(q, "month") ? tr("آخر 30 يوم") : tr("آخر 7 أيام");
   const inRange = data.orders.filter((o) => o.createdAt >= range);
 
-  if (has(q, "صحة", "وضع الشركة", "تقييم الشركة", "مؤشر")) {
+  if (is(q, "health")) {
     const h = companyHealth(data, company);
     return tr("مؤشر الصحة {0}/100 ({1}).\n", h.score, h.grade) + h.parts.map((p) => `• ${p.label}: ${p.value}`).join("\n") + (h.tips.length ? tr("\n\nتوصيات:\n") + h.tips.map((t) => "• " + t).join("\n") : "");
   }
-  if (has(q, "متأخر", "تأخير", "تأخر")) {
+  if (is(q, "late")) {
     const r = atRiskOrders(data, company.slaMinutes);
     if (!r.length) return tr("ما فيه طلبات متأخرة أو متوقع تتأخر الحين 👌");
     return r
       .slice(0, 8)
-      .map((x) => tr("• #{0}: {1} — مضى {2} د، المتوقع {3} د ({4})", x.order.number, x.level === "late" ? "متأخر" : "متوقع يتأخر", x.elapsed, x.expectedTotal, x.reason))
+      .map((x) => tr("• #{0}: {1} — مضى {2} د، المتوقع {3} د ({4})", x.order.number, x.level === "late" ? tr("متأخر") : tr("متوقع يتأخر"), x.elapsed, x.expectedTotal, x.reason))
       .join("\n");
   }
-  if (has(q, "أرباح", "ربح", "دخل", "عمول", "فلوس", "مبيعات")) {
+  if (is(q, "earnings")) {
     const e = earnings(data, company, range);
     return (
       tr("{0}:\n• رسوم التوصيل: {1}\n• نصيب السائقين: {2}\n• للشركة من الرسوم: {3}\n• عمولة المطاعم: {4}\n• صافي الشركة: {5}", rangeLabel, fmt(e.totalFees), fmt(e.totalDriver), fmt(e.companyFromFees), fmt(e.restaurantCommission), fmt(e.companyNet))
     );
   }
-  if (has(q, "أفضل سائق", "احسن سائق", "أحسن سائق", "أنشط")) {
+  if (is(q, "best") && !is(q, "pick")) {
     const rows = earnings(data, company, range).rows.filter((r) => r.deliveries);
     const speed = driverSpeed(inRange);
     if (!rows.length) return tr("ما فيه توصيلات {0}.", rangeLabel);
@@ -352,35 +372,35 @@ export function askAssistant(question: string, data: AppData, company: Company):
       .map((r, i) => tr("{0}. {1}: {2} توصيلة", i + 1, r.driver.name, r.deliveries) + (speed.get(r.driver.id) ? " · " + tr("متوسط {0} د", Math.round(speed.get(r.driver.id)!)) : ""))
       .join("\n");
   }
-  if (has(q, "مين يوصل", "أنسب سائق", "انسب سائق", "مين أعين", "اختار سائق")) {
+  if (is(q, "pick")) {
     const ranked = rankDrivers(data.drivers, data.orders, undefined, undefined, data.ratings).slice(0, 3);
     if (!ranked.length) return tr("ما فيه سائق متصل الحين.");
-    return tr("الأنسب الحين:\n") + ranked.map((r, i) => tr("{0}. {1} — {2} طلب نشط{3}", i + 1, r.driver.name, r.activeCount, r.reasons.length ? " · " + r.reasons.join("، ") : "")).join("\n");
+    return tr("الأنسب الحين:\n") + ranked.map((r, i) => tr("{0}. {1} — {2} طلب نشط{3}", i + 1, r.driver.name, r.activeCount, r.reasons.length ? " · " + r.reasons.join(tr("، ")) : "")).join("\n");
   }
-  if (has(q, "شكو", "شكاوى")) {
+  if (is(q, "complaints")) {
     const open = data.complaints.filter((c) => c.status !== "resolved");
     const byCat = new Map<string, number>();
     data.complaints.filter((c) => c.createdAt >= range).forEach((c) => byCat.set(c.category, (byCat.get(c.category) ?? 0) + 1));
     return tr("{0} شكوى مفتوحة.\n{1}: ", open.length, rangeLabel) + ([...byCat].map(([k, v]) => `${complaintCategory[k] ?? k} ${v}`).join(tr("، ")) || tr("ما فيه شكاوى"));
   }
-  if (has(q, "إلغاء", "ملغي", "الغاء")) {
+  if (is(q, "cancel")) {
     const c = inRange.filter((o) => o.status === "cancelled");
     const reasons = new Map<string, number>();
     c.forEach((o) => reasons.set(o.cancelReason || tr("بدون سبب"), (reasons.get(o.cancelReason || tr("بدون سبب")) ?? 0) + 1));
     return tr("{0} طلب ملغي {1} من {2}.", c.length, rangeLabel, inRange.length) + (reasons.size ? tr("\nالأسباب: ") + [...reasons].map(([k, v]) => `${k} (${v})`).join(tr("، ")) : "");
   }
-  if (has(q, "مخالف")) {
+  if (is(q, "violations")) {
     const v = data.violations.filter((x) => x.createdAt >= range);
     const per = new Map<string, number>();
     v.forEach((x) => per.set(x.driverId, (per.get(x.driverId) ?? 0) + x.points));
     return tr("{0} مخالفة {1}.\n", v.length, rangeLabel) + [...per].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, p]) => tr("• {0}: {1} نقطة", data.drivers.find((d) => d.id === id)?.name ?? "؟", p)).join("\n");
   }
-  if (has(q, "غير طبيعي", "مشاكل", "تنبيه", "شذوذ", "شنو الوضع", "ملخص")) {
+  if (is(q, "anomalies")) {
     const a = detectAnomalies(data, company);
     const ins = managementInsights(data, company);
     return (a.length ? a.map((x) => `• ${x.title}: ${x.detail}`).join("\n") : tr("ما فيه أداء غير طبيعي.")) + "\n\n" + ins.slice(0, 4).map((i) => `${i.icon} ${i.text}`).join("\n");
   }
-  if (has(q, "طلب", "كم")) {
+  if (is(q, "orders")) {
     const d = inRange.filter((o) => o.status === "delivered");
     const avg = d.filter((o) => o.deliveredAt).map((o) => (o.deliveredAt! - o.createdAt) / 60000);
     return tr("{0}: {1} طلب، {2} تم تسليمه، {3} نشط.", rangeLabel, inRange.length, d.length, inRange.filter(active).length) + (avg.length ? tr("\nمتوسط التوصيل {0} دقيقة.", Math.round(avg.reduce((a, b) => a + b, 0) / avg.length)) : "");

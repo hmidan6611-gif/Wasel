@@ -59,7 +59,7 @@ function Assistant() {
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>
           {suggestions.map((t) => (
-            <Pressable key={t} onPress={() => ask(t)} style={s.chip}>
+            <Pressable key={t} onPress={() => ask(tr(t))} style={s.chip}>
               <Text style={s.chipText}>{tr(t)}</Text>
             </Pressable>
           ))}
