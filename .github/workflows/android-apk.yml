@@ -26,8 +26,6 @@ jobs:
       run:
         working-directory: wasel
     env:
-      # اختياري: أضفها من Settings ← Secrets and variables ← Actions
-      GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
       EXPO_PUBLIC_TRACK_BASE_URL: ${{ vars.EXPO_PUBLIC_TRACK_BASE_URL || 'https://hmidan6611-gif.github.io/Wasel' }}
     steps:
       - uses: actions/checkout@v4

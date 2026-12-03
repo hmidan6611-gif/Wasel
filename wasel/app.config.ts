@@ -6,7 +6,7 @@ const bundleId = "com.wasel.delivery";
 const config: ExpoConfig = {
   name: "واصل — إدارة التوصيل",
   slug: "wasel-delivery",
-  version: "3.7.1",
+  version: "3.8.0",
   orientation: "portrait",
   icon: "./assets/images/icon.png",
   scheme: "wasel",
@@ -24,7 +24,6 @@ const config: ExpoConfig = {
     // رابط موقع التتبع بعد نشر نسخة الويب (مثال: https://wasel.expo.app)
     trackBaseUrl: process.env.EXPO_PUBLIC_TRACK_BASE_URL ?? "",
     // هل فيه مفتاح Google Maps؟ بدونه الخريطة تقفّل التطبيق على أندرويد، فنعرض بديل
-    hasMapsKey: !!process.env.GOOGLE_MAPS_API_KEY,
     // إشعارات السيرفر والتطبيق مقفول تحتاج مشروع EAS (اختياري)
     ...(process.env.EAS_PROJECT_ID ? { eas: { projectId: process.env.EAS_PROJECT_ID } } : {}),
   },
@@ -42,10 +41,6 @@ const config: ExpoConfig = {
       backgroundColor: "#0F6B6E",
     },
     permissions: ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "CAMERA"],
-    config: {
-      // ضع مفتاح Google Maps في متغير البيئة GOOGLE_MAPS_API_KEY (مطلوب للخريطة على أندرويد)
-      googleMaps: { apiKey: process.env.GOOGLE_MAPS_API_KEY ?? "" },
-    },
   },
   web: {
     bundler: "metro",

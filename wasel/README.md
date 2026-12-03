@@ -42,7 +42,7 @@
 **ملاحظات تقنية**
 - ملفات قاعدة البيانات بالترتيب: `001_init.sql` ثم `002_platform.sql` ثم `003_function_grants.sql` ثم `004_private_tracking_token.sql` ثم `005_billing.sql` ثم `006_platform_billing.sql` ثم `007_cash_collection.sql` (كلها مطبّقة على المشروع الحالي).
 - إشعارات السيرفر والتطبيق مقفول تحتاج مشروع EAS: حط `EAS_PROJECT_ID` في متغيرات البيئة. بدونه تشتغل الإشعارات والتطبيق مفتوح.
-- ملف APK يتبني تلقائياً من GitHub Actions (`.github/workflows/android-apk.yml`) مع كل تحديث. لخريطة السائقين داخل التطبيق على أندرويد حط `GOOGLE_MAPS_API_KEY` في أسرار المستودع.
+- ملف APK يتبني تلقائياً من GitHub Actions (`.github/workflows/android-apk.yml`) مع كل تحديث. الخرائط من OpenStreetMap (بدون مفتاح Google).
 
 ## تحصيل الكاش من السائقين
 - كل طلب له طريقة دفع: **كاش عند الاستلام** أو **مدفوع مسبقاً**، تظهر للسائق قبل ما يقبل الطلب.
@@ -103,7 +103,7 @@ npx expo start
 ## الخريطة على أندرويد
 عشان تشتغل الخريطة في نسخة أندرويد المنشورة، تحتاج مفتاح Google Maps API:
 ```bash
-GOOGLE_MAPS_API_KEY=مفتاحك npx eas build -p android
+npx eas build -p android
 ```
 (في Expo Go تشتغل الخريطة بدون مفتاح.)
 
@@ -188,3 +188,8 @@ EXPO_PUBLIC_TRACK_BASE_URL=https://اسم-موقعك.expo.app
 - النصوص العربية بالشاشات ملفوفة بـ `tr("...")`، وترجماتها في `src/tr.ts` (عربي ← 4 لغات). نص بدون ترجمة يطلع بالعربي.
 - القيم اللي تنحفظ (نوع المركبة، أسباب الإلغاء والرفض) تنحفظ بالعربي وتنعرض مترجمة. رسائل العميل تبقى عربي.
 - صفحة الويب معلّمة `translate="no"` عشان متصفح Chrome ما يترجمها بروحه.
+
+
+## الخرائط بدون Google (3.8.0)
+- كل الخرائط (الويب والجوال) صارت OpenStreetMap عبر Leaflet: iframe على الويب و WebView على الجوال (`src/components/LeafletView`).
+- ما يحتاج مفتاح Google Maps ولا حساب فوترة. أزرار "فتح في الخرائط" للتنقل تفتح تطبيق الخرائط بالجوال عادي.

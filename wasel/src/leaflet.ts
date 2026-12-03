@@ -1,4 +1,4 @@
-// صفحة HTML صغيرة فيها خريطة OpenStreetMap (Leaflet) — تُعرض داخل iframe على نسخة الويب
+// صفحة HTML صغيرة فيها خريطة OpenStreetMap (Leaflet) — تنعرض بـ iframe على الويب و WebView على الجوال
 export type MapMarker = { lat: number; lng: number; title: string; sub?: string; color: string; emoji?: string };
 
 const esc = (v: string) => v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
