@@ -23,6 +23,8 @@ const config: ExpoConfig = {
     apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? "",
     // رابط موقع التتبع بعد نشر نسخة الويب (مثال: https://wasel.expo.app)
     trackBaseUrl: process.env.EXPO_PUBLIC_TRACK_BASE_URL ?? "",
+    // هل فيه مفتاح Google Maps؟ بدونه الخريطة تقفّل التطبيق على أندرويد، فنعرض بديل
+    hasMapsKey: !!process.env.GOOGLE_MAPS_API_KEY,
   },
   ios: {
     supportsTablet: true,
