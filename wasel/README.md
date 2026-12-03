@@ -193,3 +193,15 @@ EXPO_PUBLIC_TRACK_BASE_URL=https://اسم-موقعك.expo.app
 ## الخرائط بدون Google (3.8.0)
 - كل الخرائط (الويب والجوال) صارت OpenStreetMap عبر Leaflet: iframe على الويب و WebView على الجوال (`src/components/LeafletView`).
 - ما يحتاج مفتاح Google Maps ولا حساب فوترة. أزرار "فتح في الخرائط" للتنقل تفتح تطبيق الخرائط بالجوال عادي.
+
+## مفتاح التوقيع الخاص (3.9.0)
+- نسخة الأندرويد تتوقّع بمفتاح واصل الخاص إذا كانت هالـ Secrets موجودة في GitHub
+  (Settings ← Secrets and variables ← Actions):
+  - `ANDROID_KEYSTORE_BASE64`: ملف المفتاح بصيغة base64
+  - `ANDROID_KEYSTORE_PASSWORD`: كلمة السر (الـ alias: `wasel`)
+- بدونها ينبني بالمفتاح التجريبي. الإعداد في `plugins/withReleaseSigning.js`.
+- لا تضيّع المفتاح: بدونه ما تقدر تحدّث التطبيق على Google Play.
+
+## اتجاه الشاشة حسب اللغة (3.9.0)
+- العربي والأردو: من اليمين لليسار. English وहिन्दी وবাংলা: من اليسار لليمين.
+- على الجوال التطبيق يعيد تحميل نفسه مرة وحدة لما يتغيّر الاتجاه.
