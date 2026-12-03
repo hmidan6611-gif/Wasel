@@ -54,7 +54,7 @@ export function AddressForm({
 
   return (
     <View>
-      <View style={[s.card, { backgroundColor: "#F0FDFA", borderColor: colors.primaryLight }]}>
+      <View style={[s.card, { backgroundColor: colors.tealBg, borderColor: colors.primaryLight }]}>
         <Text style={[s.bold, { marginBottom: 6 }]}>📋 لصق العنوان من الواتساب</Text>
         <Field
           label="الصق رسالة العميل (عنوان أو رابط موقع) واحنا نوزعها على الحقول"
@@ -121,7 +121,7 @@ export function AddressForm({
       ) : null}
 
       {preview ? (
-        <View style={[s.card, { backgroundColor: "#F8FAFC" }]}>
+        <View style={[s.card, { backgroundColor: colors.surface2 }]}>
           <Muted>العنوان اللي بينحفظ:</Muted>
           <Text style={[s.text, { marginTop: 2 }]}>{preview}</Text>
         </View>

@@ -46,7 +46,7 @@ export default function CashScreen() {
       </View>
 
       {shortOrders.length > 0 && (
-        <Card style={{ borderColor: colors.danger, backgroundColor: "#FEF2F2" }}>
+        <Card style={{ borderColor: colors.danger, backgroundColor: colors.dangerBg }}>
           <Text style={[s.bold, { color: colors.danger, marginBottom: 4 }]}>⚠️ فرق كاش في {shortOrders.length} طلب (آخر 7 أيام)</Text>
           {shortOrders.slice(0, 5).map((o) => (
             <Text key={o.id} style={[s.text, { marginBottom: 2 }]} onPress={() => router.push(`/order/${o.id}`)}>

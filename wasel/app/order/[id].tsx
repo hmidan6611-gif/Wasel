@@ -277,7 +277,7 @@ export default function OrderDetails() {
             </Pressable>
             <Row>
               <Badge label={driverStatusLabel[driver.status]} color={driverStatusColor[driver.status]} />
-              <IconButton icon="logo-whatsapp" color="#16A34A" bg="#DCFCE7" onPress={() => Linking.openURL(whatsappUrl(driver.phone, receipt()))} label={t("whatsapp_driver")} />
+              <IconButton icon="logo-whatsapp" color="#16A34A" bg={colors.successBg} onPress={() => Linking.openURL(whatsappUrl(driver.phone, receipt()))} label={t("whatsapp_driver")} />
               <IconButton icon="call" onPress={() => Linking.openURL(`tel:${driver.phone}`)} label={t("call")} />
             </Row>
           </Row>
@@ -422,7 +422,7 @@ function Contact({
         <Row>
           {mapUrl && <IconButton icon="navigate" onPress={() => Linking.openURL(mapUrl)} label={t("map")} />}
           {phone && whatsapp && (
-            <IconButton icon="logo-whatsapp" color="#16A34A" bg="#DCFCE7" onPress={() => Linking.openURL(whatsappUrl(phone))} label={t("whatsapp")} />
+            <IconButton icon="logo-whatsapp" color="#16A34A" bg={colors.successBg} onPress={() => Linking.openURL(whatsappUrl(phone))} label={t("whatsapp")} />
           )}
           {phone && <IconButton icon="call" onPress={() => Linking.openURL(`tel:${phone}`)} label={t("call")} />}
         </Row>

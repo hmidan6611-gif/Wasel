@@ -11,7 +11,7 @@ export function ProGate({ feature, children, compact }: { feature: string; child
   const { isAdmin } = usePermissions();
   if (!company || hasPro(company)) return <>{children}</>;
   const body = (
-    <Card style={{ backgroundColor: "#F5F3FF", borderColor: "#DDD6FE" }}>
+    <Card style={{ backgroundColor: colors.purpleBg, borderColor: colors.purpleBorder }}>
       <Title style={{ color: colors.purple }}>⭐ {feature}</Title>
       <Text style={s.text}>هذي الميزة ضمن الباقة الاحترافية. باقتك الحالية: {planLabel[company.plan]}.</Text>
       {isAdmin ? (

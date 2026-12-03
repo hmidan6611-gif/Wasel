@@ -112,7 +112,7 @@ export default function DeliverScreen() {
       </Card>
 
       {order.paymentMethod === "cash" ? (
-        <Card style={{ borderColor: colors.success, borderWidth: 1.5, backgroundColor: "#F0FDF4" }}>
+        <Card style={{ borderColor: colors.success, borderWidth: 1.5, backgroundColor: colors.successBg }}>
           <Title style={{ marginBottom: 4 }}>{t("collect_from_customer")}</Title>
           <Text style={{ fontSize: 30, fontFamily: F.bold, color: colors.success, textAlign: "center", marginVertical: 6 }}>
             {formatMoney(order.amount + order.deliveryFee)}
@@ -132,7 +132,7 @@ export default function DeliverScreen() {
           )}
         </Card>
       ) : (
-        <Card style={{ backgroundColor: "#EFF6FF", borderColor: "#BFDBFE" }}>
+        <Card style={{ backgroundColor: colors.infoBg, borderColor: colors.infoBorder }}>
           <Text style={[s.bold, { color: colors.info }]}>{t("prepaid_note")}</Text>
         </Card>
       )}
@@ -149,7 +149,7 @@ export default function DeliverScreen() {
           keyboardType="number-pad"
           maxLength={4}
           placeholder="● ● ● ●"
-          placeholderTextColor="#94A3B8"
+          placeholderTextColor={colors.placeholder}
           style={[s.input, { fontSize: 30, letterSpacing: 14, textAlign: "center", fontFamily: F.bold }]}
         />
       </Card>

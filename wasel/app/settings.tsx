@@ -9,6 +9,7 @@ import { t } from "../src/i18n";
 import { clearCache, useStore } from "../src/store";
 import { supabase } from "../src/supabase";
 import { colors } from "../src/theme";
+import { type ThemePref, useThemeMode } from "../src/themeMode";
 import type { Role } from "../src/types";
 
 type StaffRow = { user_id: string; email: string; name: string | null; role: Role; approved: boolean };
@@ -84,6 +85,7 @@ export default function Settings() {
         </Row>
       </Card>
 
+      <ThemeCard />
       {isDriver && (
         <Card>
           <Title>{t("language")}</Title>
@@ -207,7 +209,25 @@ export default function Settings() {
         }
       />
 
-      <Muted style={{ marginTop: 24 }}>{session?.user.email} · واصل — {t("app_tagline")} 3.3.0</Muted>
+      <Muted style={{ marginTop: 24 }}>{session?.user.email} · واصل — {t("app_tagline")} 3.4.0</Muted>
     </ScrollView>
+  );
+}
+
+function ThemeCard() {
+  const { pref, setPref } = useThemeMode();
+  return (
+    <Card>
+      <Title>{t("night_mode")}</Title>
+      <Segmented<ThemePref>
+        options={[
+          { value: "system", label: t("theme_system") },
+          { value: "light", label: t("theme_light") },
+          { value: "dark", label: t("theme_dark") },
+        ]}
+        value={pref}
+        onChange={setPref}
+      />
+    </Card>
   );
 }

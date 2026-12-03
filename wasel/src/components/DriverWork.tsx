@@ -118,7 +118,7 @@ export function DriverWork({ driverId }: { driverId: string }) {
         const over = company.cashLimit > 0 && due >= company.cashLimit;
         if (due <= 0.0005 && toCollect === 0) return null;
         return (
-          <Card style={{ borderColor: over ? colors.danger : colors.success, backgroundColor: over ? "#FEF2F2" : "#F0FDF4" }}>
+          <Card style={{ borderColor: over ? colors.danger : colors.success, backgroundColor: over ? colors.dangerBg : colors.successBg }}>
             <Row>
               <View>
                 <Muted>{t("cash_with_you")}</Muted>

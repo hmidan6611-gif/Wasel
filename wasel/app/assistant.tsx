@@ -39,7 +39,7 @@ function Assistant() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <Stack.Screen options={{ title: "المساعد الذكي" }} />
       <ScrollView ref={scroll} style={s.screen} contentContainerStyle={[s.content, { paddingBottom: 20 }]} keyboardShouldPersistTaps="handled">
-        <Card style={{ backgroundColor: "#F5F3FF", borderColor: "#DDD6FE" }}>
+        <Card style={{ backgroundColor: colors.purpleBg, borderColor: colors.purpleBorder }}>
           <Title style={{ color: colors.purple }}>✨ ملخص الحين</Title>
           {insights.map((i, k) => (
             <View key={k} style={{ marginBottom: 8 }}>
@@ -81,12 +81,12 @@ function Assistant() {
           </View>
         ))}
       </ScrollView>
-      <View style={{ flexDirection: "row", gap: 8, padding: 10, backgroundColor: "#fff", borderTopWidth: 1, borderColor: colors.border }}>
+      <View style={{ flexDirection: "row", gap: 8, padding: 10, backgroundColor: colors.card, borderTopWidth: 1, borderColor: colors.border }}>
         <TextInput
           value={q}
           onChangeText={setQ}
           placeholder="اسأل عن الطلبات، السائقين، الأرباح..."
-          placeholderTextColor="#94A3B8"
+          placeholderTextColor={colors.placeholder}
           onSubmitEditing={() => ask(q)}
           returnKeyType="send"
           style={[s.input, { flex: 1 }]}

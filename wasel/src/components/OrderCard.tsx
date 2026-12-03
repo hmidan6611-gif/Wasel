@@ -33,7 +33,7 @@ export const OrderCard = memo(function OrderCard({ order }: { order: Order }) {
         <Line icon="person-outline" text={customer ? `${customer.name} · ${addressLine(order.address, getLang())}` : addressLine(order.address, getLang()) || t("deleted_customer")} />
         <Line icon="bicycle-outline" text={driver ? driver.name : t("no_driver")} muted={!driver} />
       </View>
-      <Row style={{ marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: "#F1EEE7" }}>
+      <Row style={{ marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.divider }}>
         <Text style={[s.bold, { color: colors.primary, fontSize: 16 }]}>
           {formatMoney(order.amount + order.deliveryFee)} <Text style={[s.muted, { fontFamily: F.semibold }]}>{order.paymentMethod === "cash" ? t("cash_short") : t("paid_short")}</Text>
         </Text>
@@ -46,7 +46,7 @@ export const OrderCard = memo(function OrderCard({ order }: { order: Order }) {
 function Line({ icon, text, muted }: { icon: keyof typeof Ionicons.glyphMap; text: string; muted?: boolean }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-      <View style={{ width: 24, height: 24, borderRadius: 8, backgroundColor: "#F3F1EC", alignItems: "center", justifyContent: "center" }}>
+      <View style={{ width: 24, height: 24, borderRadius: 8, backgroundColor: colors.subtle, alignItems: "center", justifyContent: "center" }}>
         <Ionicons name={icon} size={13} color={colors.muted} />
       </View>
       <Text style={[muted ? s.muted : s.text, { flex: 1 }]} numberOfLines={1}>

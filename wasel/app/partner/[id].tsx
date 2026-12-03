@@ -4,7 +4,7 @@ import { OrderCard } from "../../src/components/OrderCard";
 import { Button, Card, Empty, IconButton, Muted, Row, s, Title } from "../../src/components/ui";
 import { confirm } from "../../src/confirm";
 import { useStore } from "../../src/store";
-import { formatDate, formatMoney } from "../../src/theme";
+import { colors, formatDate, formatMoney } from "../../src/theme";
 import { whatsappUrl } from "../../src/utils";
 
 // صفحة العميل أو المطعم: الإحصائيات وسجل الطلبات
@@ -42,7 +42,7 @@ export default function PartnerDetails() {
             <Muted>{p.address}</Muted>
           </View>
           <Row>
-            <IconButton icon="logo-whatsapp" color="#16A34A" bg="#DCFCE7" onPress={() => Linking.openURL(whatsappUrl(p.phone))} label="واتساب" />
+            <IconButton icon="logo-whatsapp" color="#16A34A" bg={colors.successBg} onPress={() => Linking.openURL(whatsappUrl(p.phone))} label="واتساب" />
             <IconButton icon="call" onPress={() => Linking.openURL(`tel:${p.phone}`)} label="اتصال" />
           </Row>
         </Row>

@@ -323,7 +323,7 @@ function RateForm({ token, onDone }: { token: string; onDone: () => void }) {
         <Text style={s.text}>الخدمة</Text>
         <Stars value={service} onChange={setService} size={30} />
       </Row>
-      <TextInput value={comment} onChangeText={setComment} placeholder="ملاحظاتك (اختياري)" placeholderTextColor="#94A3B8" style={[s.input, { marginTop: 12 }]} />
+      <TextInput value={comment} onChangeText={setComment} placeholder="ملاحظاتك (اختياري)" placeholderTextColor={colors.placeholder} style={[s.input, { marginTop: 12 }]} />
       {err ? <Text style={{ color: colors.danger, marginTop: 6, textAlign: "left" }}>{err}</Text> : null}
       <Button label={busy ? "..." : "إرسال التقييم"} onPress={submit} disabled={busy} style={{ marginTop: 10 }} />
     </Card>
@@ -368,7 +368,7 @@ function ComplaintForm({ token, onDone }: { token: string; onDone: () => void })
         onChangeText={setMsg}
         multiline
         placeholder="اكتب المشكلة..."
-        placeholderTextColor="#94A3B8"
+        placeholderTextColor={colors.placeholder}
         style={[s.input, { marginTop: 10, minHeight: 80, textAlignVertical: "top" }]}
       />
       {result ? <Text style={{ color: colors.danger, marginTop: 6, textAlign: "left" }}>{result}</Text> : null}

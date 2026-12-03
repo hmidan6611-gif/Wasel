@@ -146,7 +146,7 @@ export default function Billing() {
       </Card>
 
       {pending && (
-        <Card style={{ backgroundColor: "#FFFBEB", borderColor: "#FDE68A" }}>
+        <Card style={{ backgroundColor: colors.warningBg, borderColor: colors.warningBorder }}>
           <Text style={s.bold}>
             🧾 فاتورة #{pending.number} بانتظار الدفع: {formatMoney(pending.amount)}
           </Text>

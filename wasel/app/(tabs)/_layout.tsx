@@ -33,13 +33,13 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
-        headerStyle: { backgroundColor: colors.primary },
+        headerStyle: { backgroundColor: colors.header },
         headerShadowVisible: false,
         headerTintColor: "#fff",
         headerTitleStyle: { fontFamily: F.bold },
         tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: "#9AA8AA",
-        tabBarStyle: { backgroundColor: "#fff", borderTopColor: colors.border },
+        tabBarInactiveTintColor: colors.tabInactive,
+        tabBarStyle: { backgroundColor: colors.tabBar, borderTopColor: colors.border },
         tabBarLabelStyle: { fontSize: 11, fontFamily: F.semibold },
         headerRight: () => (
           <View style={{ flexDirection: "row", paddingHorizontal: 4 }}>

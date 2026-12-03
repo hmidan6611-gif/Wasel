@@ -13,7 +13,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
-import { colors, F, shadow } from "../theme";
+import { colors, F, onThemeChange, shadow } from "../theme";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 export function Card({ children, style, onPress }: { children: React.ReactNode; style?: ViewStyle; onPress?: () => void }) {
@@ -55,7 +55,7 @@ export function Button({
   style?: ViewStyle;
 }) {
   const bg =
-    variant === "primary" ? colors.primary : variant === "danger" ? colors.danger : variant === "outline" ? "#fff" : "transparent";
+    variant === "primary" ? colors.primary : variant === "danger" ? colors.danger : variant === "outline" ? colors.card : "transparent";
   const fg = variant === "primary" || variant === "danger" ? "#fff" : variant === "outline" ? colors.primary : colors.muted;
   return (
     <Pressable
@@ -87,7 +87,7 @@ export function Field({ label, ...props }: TextInputProps & { label: string }) {
   return (
     <View style={{ marginBottom: 14 }}>
       <Text style={s.label}>{label}</Text>
-      <TextInput placeholderTextColor="#94A3B8" {...props} style={[s.input, props.multiline && { minHeight: 80, textAlignVertical: "top" }]} />
+      <TextInput placeholderTextColor={colors.placeholder} {...props} style={[s.input, props.multiline && { minHeight: 80, textAlignVertical: "top" }]} />
     </View>
   );
 }
@@ -221,7 +221,7 @@ export function PickList<T extends string>({
         </View>
       )}
       {options.length > 1 && (
-        <TextInput placeholder={placeholder} placeholderTextColor="#94A3B8" value={q} onChangeText={setQ} style={[s.input, { marginVertical: 8 }]} />
+        <TextInput placeholder={placeholder} placeholderTextColor={colors.placeholder} value={q} onChangeText={setQ} style={[s.input, { marginVertical: 8 }]} />
       )}
       {shown.map((o) => (
         <Pressable
@@ -283,7 +283,8 @@ export function Divider() {
   return <View style={{ height: 1, backgroundColor: colors.border, marginVertical: 10 }} />;
 }
 
-export const s = StyleSheet.create({
+const buildStyles = () =>
+  StyleSheet.create({
   pickRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -293,7 +294,7 @@ export const s = StyleSheet.create({
     borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: "#fff",
+    backgroundColor: colors.card,
     marginTop: 6,
   },
   backdrop: { flex: 1, backgroundColor: "#0008", alignItems: "center", justifyContent: "center" },
@@ -315,7 +316,7 @@ export const s = StyleSheet.create({
     padding: 16,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: "#EFEBE3",
+    borderColor: colors.cardBorder,
     ...shadow,
   },
   title: { fontSize: 18, fontFamily: F.bold, color: colors.text, marginBottom: 10, textAlign: "left" },
@@ -339,7 +340,7 @@ export const s = StyleSheet.create({
   badgeText: { fontSize: 12, fontFamily: F.bold },
   label: { fontSize: 13, color: colors.muted, marginBottom: 6, fontFamily: F.semibold, textAlign: "left" },
   input: {
-    backgroundColor: "#FBFAF7",
+    backgroundColor: colors.surface2,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 14,
@@ -350,7 +351,7 @@ export const s = StyleSheet.create({
     color: colors.text,
     textAlign: "left", // في وضع RTL تعني بداية السطر (اليمين)
   },
-  chip: { paddingHorizontal: 16, paddingVertical: 9, borderRadius: 22, backgroundColor: "#fff", borderWidth: 1, borderColor: colors.border },
+  chip: { paddingHorizontal: 16, paddingVertical: 9, borderRadius: 22, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { fontSize: 14, fontFamily: F.semibold, color: colors.text },
   stat: { flex: 1, minWidth: "45%", alignItems: "flex-start", overflow: "hidden" },
@@ -372,13 +373,19 @@ export const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 3,
-    borderColor: "#fff",
+    borderColor: colors.card,
     elevation: 6,
     shadowColor: colors.primaryDark,
     shadowOpacity: 0.35,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
   },
+});
+
+/** الأنماط المشتركة — تنبني من جديد لما يتغير الوضع الليلي */
+export let s = buildStyles();
+onThemeChange(() => {
+  s = buildStyles();
 });
 
 /** نافذة اختيار سبب (إلغاء / رفض) مع أسباب جاهزة ونص حر */
@@ -423,7 +430,7 @@ export function ReasonModal({
               </Pressable>
             ))}
           </View>
-          <TextInput placeholder={t("details_optional")} placeholderTextColor="#94A3B8" value={text} onChangeText={setText} style={[s.input, { marginBottom: 12 }]} />
+          <TextInput placeholder={t("details_optional")} placeholderTextColor={colors.placeholder} value={text} onChangeText={setText} style={[s.input, { marginBottom: 12 }]} />
           <View style={s.row}>
             <Button label={t("back")} variant="ghost" onPress={onClose} style={{ flex: 1 }} />
             <Button label={confirmLabel} variant={danger ? "danger" : "primary"} onPress={() => onSubmit(reason)} style={{ flex: 1 }} />

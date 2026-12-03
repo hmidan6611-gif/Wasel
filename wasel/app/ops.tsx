@@ -111,7 +111,7 @@ function OpsRoom() {
       )}
 
       {anomalies.length > 0 && (
-        <Card style={{ borderColor: colors.danger, backgroundColor: "#FEF2F2" }}>
+        <Card style={{ borderColor: colors.danger, backgroundColor: colors.dangerBg }}>
           <Title>🚨 تنبيهات الأداء</Title>
           {anomalies.map((a, i) => (
             <Pressable key={i} disabled={!a.driverId} onPress={() => a.driverId && router.push(`/driver/${a.driverId}`)} style={{ paddingVertical: 5 }}>
@@ -198,7 +198,7 @@ function MiniOrder({ o, risk, driverName, place, customer }: { o: Order; risk?: 
     <Pressable
       onPress={() => router.push(`/order/${o.id}`)}
       style={({ pressed }) => [
-        { backgroundColor: "#fff", borderRadius: 10, padding: 10, marginBottom: 8, borderWidth: risk ? 1.5 : 1, borderColor: risk ? levelColor[risk] : colors.border },
+        { backgroundColor: colors.card, borderRadius: 10, padding: 10, marginBottom: 8, borderWidth: risk ? 1.5 : 1, borderColor: risk ? levelColor[risk] : colors.border },
         pressed && { opacity: 0.7 },
       ]}
     >

@@ -13,6 +13,7 @@ import { Button, Loading } from "../src/components/ui";
 import { DataProvider } from "../src/store";
 import { supabase } from "../src/supabase";
 import { colors, F } from "../src/theme";
+import { ThemeModeProvider } from "../src/themeMode";
 
 // تفعيل اتجاه اليمين لليسار (قد يحتاج إعادة تشغيل التطبيق أول مرة)
 if (!I18nManager.isRTL) {
@@ -24,13 +25,13 @@ if (Platform.OS === "web" && typeof document !== "undefined") {
   document.documentElement.lang = "ar";
 }
 
-const header = {
-  headerStyle: { backgroundColor: colors.primary },
+const header = () => ({
+  headerStyle: { backgroundColor: colors.header },
   headerShadowVisible: false,
   headerTintColor: "#fff",
   headerTitleStyle: { fontFamily: F.bold },
   contentStyle: { backgroundColor: colors.bg },
-};
+});
 
 function Gate() {
   const pathname = usePathname();
@@ -46,7 +47,7 @@ function Gate() {
       </View>
     );
   }
-  if (pathname?.startsWith("/track/")) return <Stack screenOptions={header} />;
+  if (pathname?.startsWith("/track/")) return <Stack screenOptions={header()} />;
 
   if (loading) return <Loading />;
   if (!session) return <LoginScreen />;
@@ -85,7 +86,7 @@ function Gate() {
 
   return (
     <DataProvider key={session.user.id + company.id}>
-      <Stack screenOptions={header}>
+      <Stack screenOptions={header()}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="order/new" options={{ title: "طلب جديد", presentation: "modal" }} />
         <Stack.Screen name="order/[id]" options={{ title: t("title_order_details") }} />
@@ -116,11 +117,13 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style="light" />
-      <LangProvider>
-        <AuthProvider>
-          <Gate />
-        </AuthProvider>
-      </LangProvider>
+      <ThemeModeProvider>
+        <LangProvider>
+          <AuthProvider>
+            <Gate />
+          </AuthProvider>
+        </LangProvider>
+      </ThemeModeProvider>
     </SafeAreaProvider>
   );
 }

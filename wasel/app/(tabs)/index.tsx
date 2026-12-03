@@ -73,7 +73,7 @@ export default function Dashboard() {
       {(subState === "expired" || subState === "grace" || (subState === "trialing" && subDays <= 7) || (subState === "active" && subDays <= 5)) && (
         <Card
           onPress={isAdmin ? () => router.push("/billing") : undefined}
-          style={{ borderColor: subState === "expired" ? colors.danger : colors.warning, backgroundColor: subState === "expired" ? "#FEF2F2" : "#FFFBEB" }}
+          style={{ borderColor: subState === "expired" ? colors.danger : colors.warning, backgroundColor: subState === "expired" ? colors.dangerBg : colors.warningBg }}
         >
           <Text style={[s.bold, { color: subState === "expired" ? colors.danger : colors.warning }]}>
             {subState === "expired"
@@ -131,7 +131,7 @@ export default function Dashboard() {
       )}
 
       {pro && insights.length > 0 && (
-        <Card onPress={() => router.push("/assistant")} style={{ backgroundColor: "#F5F3FF", borderColor: "#DDD6FE" }}>
+        <Card onPress={() => router.push("/assistant")} style={{ backgroundColor: colors.purpleBg, borderColor: colors.purpleBorder }}>
           <Text style={[s.bold, { color: colors.purple, marginBottom: 6 }]}>✨ المساعد الذكي</Text>
           {insights.map((i, k) => (
             <Text key={k} style={[s.text, { marginBottom: 4 }]}>
@@ -142,7 +142,7 @@ export default function Dashboard() {
       )}
 
       {cashDue > 0.0005 && (
-        <Card onPress={() => router.push("/cash")} style={{ borderColor: cashOver ? colors.danger : colors.success, backgroundColor: cashOver ? "#FEF2F2" : "#F0FDF4" }}>
+        <Card onPress={() => router.push("/cash")} style={{ borderColor: cashOver ? colors.danger : colors.success, backgroundColor: cashOver ? colors.dangerBg : colors.successBg }}>
           <Row>
             <View style={{ flex: 1 }}>
               <Muted>💵 كاش عند السائقين</Muted>
@@ -154,7 +154,7 @@ export default function Dashboard() {
       )}
 
       {complaints.some((c) => c.status === "open") && (
-        <Card onPress={() => router.push("/complaints")} style={{ borderColor: colors.warning, backgroundColor: "#FFFBEB" }}>
+        <Card onPress={() => router.push("/complaints")} style={{ borderColor: colors.warning, backgroundColor: colors.warningBg }}>
           <Text style={[s.bold, { color: colors.warning }]}>📣 {complaints.filter((c) => c.status === "open").length} شكوى جديدة تحتاج رد</Text>
         </Card>
       )}
@@ -165,7 +165,7 @@ export default function Dashboard() {
       </Row>
 
       {late.length > 0 && (
-        <Card style={{ borderColor: colors.danger, backgroundColor: "#FEF2F2" }}>
+        <Card style={{ borderColor: colors.danger, backgroundColor: colors.dangerBg }}>
           <Text style={[s.bold, { color: colors.danger }]}>🚨 {late.length} طلب متأخر</Text>
           {late.slice(0, 4).map((o) => (
             <Pressable key={o.id} onPress={() => router.push(`/order/${o.id}`)} style={{ paddingVertical: 6 }}>
@@ -178,7 +178,7 @@ export default function Dashboard() {
       )}
 
       {risk.length > 0 && (
-        <Card style={{ borderColor: colors.warning, backgroundColor: "#FFFBEB" }}>
+        <Card style={{ borderColor: colors.warning, backgroundColor: colors.warningBg }}>
           <Text style={[s.bold, { color: colors.warning }]}>⏳ {risk.length} طلب متوقع يتأخر</Text>
           {risk.slice(0, 4).map((r) => (
             <Pressable key={r.order.id} onPress={() => router.push(`/order/${r.order.id}`)} style={{ paddingVertical: 6 }}>
@@ -191,12 +191,12 @@ export default function Dashboard() {
       )}
 
       {waiting.length > 0 && (
-        <Card style={{ borderColor: colors.info, backgroundColor: "#EFF6FF" }}>
+        <Card style={{ borderColor: colors.info, backgroundColor: colors.infoBg }}>
           <Text style={[s.bold, { color: colors.info }]}>⚠️ {waiting.length} طلب بانتظار تعيين سائق</Text>
           {waiting.slice(0, 5).map((o) => {
             const best = rankDrivers(drivers, orders, restaurants.find((r) => r.id === o.restaurantId), undefined, ratings)[0];
             return (
-              <Row key={o.id} style={{ paddingVertical: 8, borderTopWidth: 1, borderColor: "#DBEAFE" }}>
+              <Row key={o.id} style={{ paddingVertical: 8, borderTopWidth: 1, borderColor: colors.infoBorder }}>
                 <Pressable onPress={() => router.push(`/order/${o.id}`)} style={{ flex: 1 }}>
                   <Text style={s.text}>طلب #{o.number}</Text>
                   <Muted>{restaurants.find((r) => r.id === o.restaurantId)?.name ?? ""} · قبل {formatDuration(minutesSince(o.createdAt))}</Muted>

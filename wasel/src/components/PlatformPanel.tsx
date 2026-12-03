@@ -47,7 +47,7 @@ function BillingAdmin({ c, onDone }: { c: CompanyRow; onDone: () => void }) {
   return (
     <View style={{ marginTop: 8 }}>
       {inv && (
-        <View style={{ backgroundColor: "#FFFBEB", borderRadius: 10, padding: 10, marginBottom: 8 }}>
+        <View style={{ backgroundColor: colors.warningBg, borderRadius: 10, padding: 10, marginBottom: 8 }}>
           <Text style={s.bold}>
             🧾 فاتورة #{inv.number} معلقة: {formatMoney(Number(inv.amount))}
           </Text>

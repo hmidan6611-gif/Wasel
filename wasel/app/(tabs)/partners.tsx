@@ -110,7 +110,7 @@ export default function Partners() {
                 </View>
                 <Row>
                   {tab === "customers" && (
-                    <IconButton icon="logo-whatsapp" color="#16A34A" bg="#DCFCE7" onPress={() => Linking.openURL(whatsappUrl(p.phone))} label="واتساب" />
+                    <IconButton icon="logo-whatsapp" color="#16A34A" bg={colors.successBg} onPress={() => Linking.openURL(whatsappUrl(p.phone))} label="واتساب" />
                   )}
                   <IconButton icon="call" onPress={() => Linking.openURL(`tel:${p.phone}`)} label="اتصال" />
                 </Row>

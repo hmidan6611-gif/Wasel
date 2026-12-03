@@ -164,7 +164,7 @@ export default function NewOrder() {
           <>
             <Field label="رقم الهاتف" value={cPhone} onChangeText={setCPhone} keyboardType="phone-pad" placeholder="مثال: 99999999" />
             {phoneMatch && (
-              <Pressable onPress={() => switchToExisting(phoneMatch.id)} style={[s.card, { borderColor: colors.warning, backgroundColor: "#FFFBEB" }]}>
+              <Pressable onPress={() => switchToExisting(phoneMatch.id)} style={[s.card, { borderColor: colors.warning, backgroundColor: colors.warningBg }]}>
                 <Text style={[s.bold, { color: colors.warning }]}>الرقم مسجّل باسم «{phoneMatch.name}»</Text>
                 <Muted style={{ marginTop: 2 }}>اضغط هنا لاستخدام العميل الموجود ({phoneMatch.address})</Muted>
               </Pressable>
