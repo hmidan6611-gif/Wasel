@@ -32,7 +32,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ ...tab("الرئيسية", "home-outline"), headerTitle: "واصل — إدارة التوصيل" }} />
       <Tabs.Screen name="orders" options={tab("الطلبات", "receipt-outline")} />
       <Tabs.Screen name="drivers" options={tab("السائقين", "bicycle-outline")} />
-      <Tabs.Screen name="partners" options={tab("العملاء والمطاعم", "people-outline")} />
+      <Tabs.Screen name="partners" options={{ ...tab("العملاء", "people-outline"), headerTitle: "العملاء والمطاعم" }} />
       <Tabs.Screen name="reports" options={tab("التقارير", "bar-chart-outline")} />
     </Tabs>
   );

@@ -66,6 +66,8 @@ function Gate() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="order/new" options={{ title: "طلب جديد", presentation: "modal" }} />
         <Stack.Screen name="order/[id]" options={{ title: "تفاصيل الطلب" }} />
+        <Stack.Screen name="order/edit" options={{ title: "تعديل الطلب", presentation: "modal" }} />
+        <Stack.Screen name="partner/[id]" options={{ title: "التفاصيل" }} />
         <Stack.Screen name="driver/new" options={{ title: "إضافة سائق", presentation: "modal" }} />
         <Stack.Screen name="driver/[id]" options={{ title: "السائق" }} />
         <Stack.Screen name="driver/tracking" options={{ title: "وضع السائق" }} />

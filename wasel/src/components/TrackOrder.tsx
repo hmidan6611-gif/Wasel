@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { Card, Muted, s } from "../components/ui";
+import type { MapMarker } from "../leaflet";
+import { MiniMap } from "./MiniMap";
 import { supabase } from "../supabase";
 import { colors, formatTime, orderStatusColor, timeAgo } from "../theme";
 import type { OrderStatus } from "../types";
@@ -12,6 +14,8 @@ type Tracking = {
   created_at: string;
   delivered_at: string | null;
   restaurant: string | null;
+  restaurant_lat: number | null;
+  restaurant_lng: number | null;
   driver: string | null;
   driver_lat: number | null;
   driver_lng: number | null;
@@ -41,6 +45,17 @@ export function TrackOrder({ token }: { token: string }) {
     const t = setInterval(load, 15000); // تحديث كل 15 ثانية
     return () => clearInterval(t);
   }, [load]);
+
+  const markers = useMemo<MapMarker[]>(() => {
+    if (!data) return [];
+    const list: MapMarker[] = [];
+    if (data.restaurant && data.restaurant_lat != null && data.restaurant_lng != null)
+      list.push({ lat: data.restaurant_lat, lng: data.restaurant_lng, title: data.restaurant, sub: "المطعم", color: colors.primary, emoji: "🍽️" });
+    if (data.driver_lat != null && data.driver_lng != null)
+      list.push({ lat: data.driver_lat, lng: data.driver_lng, title: data.driver ?? "السائق", sub: "موقع السائق", color: colors.warning, emoji: "🛵" });
+    return list;
+    // نحدّث الخريطة بس لما يتغير الموقع فعلاً
+  }, [data?.driver_lat, data?.driver_lng, data?.restaurant_lat, data?.restaurant_lng]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (state === "loading")
     return (
@@ -100,6 +115,8 @@ export function TrackOrder({ token }: { token: string }) {
           </Muted>
         </Card>
       )}
+
+      {data.driver_lat != null && <MiniMap markers={markers} />}
 
       {data.driver && (
         <Card>

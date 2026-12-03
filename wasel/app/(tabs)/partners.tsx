@@ -1,64 +1,124 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useState } from "react";
-import { Linking, Pressable, ScrollView, Text, View } from "react-native";
-import { Card, Empty, Fab, Loading, Row, s, Segmented } from "../../src/components/ui";
-import { confirm } from "../../src/confirm";
+import { useMemo, useState } from "react";
+import { FlatList, Linking, RefreshControl, Text, View } from "react-native";
+import { Card, Empty, Fab, Field, IconButton, Loading, Row, s, Segmented } from "../../src/components/ui";
 import { useStore } from "../../src/store";
-import { colors } from "../../src/theme";
+import { colors, timeAgo } from "../../src/theme";
+import { digitsOnly, whatsappUrl } from "../../src/utils";
 
 type Tab = "customers" | "restaurants";
+type Sort = "orders" | "recent" | "name";
 
 export default function Partners() {
-  const { ready, customers, restaurants, orders, removeCustomer, removeRestaurant } = useStore();
+  const { ready, customers, restaurants, orders, reload } = useStore();
   const [tab, setTab] = useState<Tab>("customers");
+  const [sort, setSort] = useState<Sort>("orders");
+  const [q, setQ] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
+
+  const stats = useMemo(() => {
+    const m = new Map<string, { count: number; last: number }>();
+    for (const o of orders) {
+      for (const key of [o.customerId, o.restaurantId]) {
+        const cur = m.get(key) ?? { count: 0, last: 0 };
+        m.set(key, { count: cur.count + 1, last: Math.max(cur.last, o.createdAt) });
+      }
+    }
+    return m;
+  }, [orders]);
+
+  const list = useMemo(() => {
+    const query = q.trim().toLowerCase();
+    const qDigits = digitsOnly(query);
+    const src = tab === "customers" ? customers : restaurants;
+    return src
+      .filter(
+        (p) =>
+          !query ||
+          p.name.toLowerCase().includes(query) ||
+          p.address.toLowerCase().includes(query) ||
+          (qDigits.length >= 3 && digitsOnly(p.phone).includes(qDigits))
+      )
+      .sort((a, b) => {
+        if (sort === "name") return a.name.localeCompare(b.name, "ar");
+        const sa = stats.get(a.id);
+        const sb = stats.get(b.id);
+        if (sort === "recent") return (sb?.last ?? 0) - (sa?.last ?? 0);
+        return (sb?.count ?? 0) - (sa?.count ?? 0);
+      });
+  }, [tab, customers, restaurants, q, sort, stats]);
+
   if (!ready) return <Loading />;
-
-  const confirmDelete = (name: string, onYes: () => void) => confirm("حذف", `تبي تحذف "${name}"؟`, onYes, "حذف");
-
-  const list = tab === "customers" ? customers : restaurants;
 
   return (
     <View style={s.screen}>
-      <ScrollView contentContainerStyle={s.content}>
-        <Segmented
-          options={[
-            { value: "customers", label: `العملاء (${customers.length})` },
-            { value: "restaurants", label: `المطاعم (${restaurants.length})` },
-          ]}
-          value={tab}
-          onChange={setTab}
-        />
-        <View style={{ height: 12 }} />
-        {list.length === 0 && <Empty text={tab === "customers" ? "ما فيه عملاء" : "ما فيه مطاعم"} icon="people-outline" />}
-        {list.map((p) => {
-          const count = orders.filter((o) => (tab === "customers" ? o.customerId : o.restaurantId) === p.id).length;
+      <FlatList
+        data={list}
+        keyExtractor={(p) => p.id}
+        contentContainerStyle={s.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={async () => {
+              setRefreshing(true);
+              await reload();
+              setRefreshing(false);
+            }}
+          />
+        }
+        ListHeaderComponent={
+          <View style={{ marginBottom: 8 }}>
+            <Segmented
+              options={[
+                { value: "customers", label: `العملاء (${customers.length})` },
+                { value: "restaurants", label: `المطاعم (${restaurants.length})` },
+              ]}
+              value={tab}
+              onChange={setTab}
+            />
+            <View style={{ height: 10 }} />
+            <Field label="بحث" placeholder="الاسم، الهاتف أو العنوان" value={q} onChangeText={setQ} />
+            <Segmented
+              options={[
+                { value: "orders", label: "الأكثر طلباً" },
+                { value: "recent", label: "الأحدث" },
+                { value: "name", label: "الاسم" },
+              ]}
+              value={sort}
+              onChange={setSort}
+            />
+          </View>
+        }
+        ListEmptyComponent={<Empty text={q ? "ما فيه نتائج" : tab === "customers" ? "ما فيه عملاء" : "ما فيه مطاعم"} icon="people-outline" />}
+        renderItem={({ item: p }) => {
+          const st = stats.get(p.id);
           return (
-            <Card key={p.id}>
+            <Card onPress={() => router.push({ pathname: "/partner/[id]", params: { id: p.id, type: tab === "customers" ? "customer" : "restaurant" } })}>
               <Row>
-                <Text style={s.bold}>{p.name}</Text>
-                <Text style={s.muted}>{count} طلب</Text>
-              </Row>
-              <Text style={[s.muted, { marginTop: 4 }]}>{p.address}</Text>
-              <Row style={{ marginTop: 10, justifyContent: "flex-start", gap: 18 }}>
-                <Pressable onPress={() => Linking.openURL(`tel:${p.phone}`)} style={{ flexDirection: "row", gap: 4, alignItems: "center" }}>
-                  <Ionicons name="call-outline" size={16} color={colors.primary} />
-                  <Text style={{ color: colors.primary, fontWeight: "600" }}>{p.phone}</Text>
-                </Pressable>
-                <Pressable
-                  onPress={() =>
-                    confirmDelete(p.name, () => (tab === "customers" ? removeCustomer(p.id) : removeRestaurant(p.id)))
-                  }
-                  style={{ flexDirection: "row", gap: 4, alignItems: "center" }}
-                >
-                  <Ionicons name="trash-outline" size={16} color={colors.danger} />
-                  <Text style={{ color: colors.danger, fontWeight: "600" }}>حذف</Text>
-                </Pressable>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.bold}>{p.name}</Text>
+                  <Text style={[s.muted, { marginTop: 2 }]} numberOfLines={1}>
+                    {p.address}
+                  </Text>
+                  <Row style={{ justifyContent: "flex-start", marginTop: 6 }}>
+                    <Ionicons name="receipt-outline" size={14} color={colors.muted} />
+                    <Text style={s.muted}>
+                      {st?.count ?? 0} طلب{st?.last ? ` · آخر طلب ${timeAgo(st.last)}` : ""}
+                    </Text>
+                  </Row>
+                </View>
+                <Row>
+                  {tab === "customers" && (
+                    <IconButton icon="logo-whatsapp" color="#16A34A" bg="#DCFCE7" onPress={() => Linking.openURL(whatsappUrl(p.phone))} label="واتساب" />
+                  )}
+                  <IconButton icon="call" onPress={() => Linking.openURL(`tel:${p.phone}`)} label="اتصال" />
+                </Row>
               </Row>
             </Card>
           );
-        })}
-      </ScrollView>
+        }}
+      />
       <Fab onPress={() => router.push({ pathname: "/partner/new", params: { type: tab === "customers" ? "customer" : "restaurant" } })} />
     </View>
   );

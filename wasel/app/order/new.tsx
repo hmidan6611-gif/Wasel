@@ -1,28 +1,44 @@
-import { router } from "expo-router";
-import { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
-import { Button, Field, Muted, s, Segmented, Title } from "../../src/components/ui";
+import { router, useLocalSearchParams } from "expo-router";
+import { useMemo, useState } from "react";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { Badge, Button, Field, Muted, PickList, s, Segmented, Title } from "../../src/components/ui";
 import { notify } from "../../src/confirm";
 import { useStore } from "../../src/store";
-import { formatMoney } from "../../src/theme";
+import { colors, driverStatusColor, driverStatusLabel, formatMoney } from "../../src/theme";
+import { etaMinutes, formatKm, parseAmount, rankDrivers, samePhone } from "../../src/utils";
 
 export default function NewOrder() {
-  const { customers, restaurants, drivers, addOrder, addCustomer } = useStore();
-  const [restaurantId, setRestaurantId] = useState(restaurants[0]?.id ?? "");
-  const [customerId, setCustomerId] = useState(customers[0]?.id ?? "");
-  const [newCustomer, setNewCustomer] = useState(customers.length === 0);
+  // from = نسخ طلب سابق (إعادة الطلب)، customerId = طلب لعميل محدد
+  const params = useLocalSearchParams<{ from?: string; customerId?: string }>();
+  const { customers, restaurants, drivers, orders, addOrder, addCustomer } = useStore();
+  const source = orders.find((o) => o.id === params.from);
+  const initialCustomer = customers.find((c) => c.id === (source?.customerId ?? params.customerId));
+
+  // آخر رسوم توصيل مستخدمة تكون الافتراضية
+  const lastFee = useMemo(() => {
+    const last = [...orders].sort((a, b) => b.createdAt - a.createdAt)[0];
+    return last ? String(last.deliveryFee) : "1";
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const [restaurantId, setRestaurantId] = useState(source?.restaurantId ?? restaurants[0]?.id ?? "");
+  const [customerId, setCustomerId] = useState(initialCustomer?.id ?? "");
+  const [newCustomer, setNewCustomer] = useState(!initialCustomer);
   const [cName, setCName] = useState("");
   const [cPhone, setCPhone] = useState("");
-  const [address, setAddress] = useState(customers[0]?.address ?? "");
-  const [items, setItems] = useState("");
-  const [amount, setAmount] = useState("");
-  const [fee, setFee] = useState("1");
-  const [notes, setNotes] = useState("");
+  const [address, setAddress] = useState(source?.address ?? initialCustomer?.address ?? "");
+  const [items, setItems] = useState(source?.items ?? "");
+  const [amount, setAmount] = useState(source ? String(source.amount) : "");
+  const [fee, setFee] = useState(source ? String(source.deliveryFee) : lastFee);
+  const [notes, setNotes] = useState(source?.notes ?? "");
   const [driverId, setDriverId] = useState("none");
   const [saving, setSaving] = useState(false);
 
-  const available = drivers.filter((d) => d.status === "available");
-  const total = (parseFloat(amount) || 0) + (parseFloat(fee) || 0);
+  const restaurant = restaurants.find((r) => r.id === restaurantId);
+  const ranked = useMemo(() => rankDrivers(drivers, orders, restaurant), [drivers, orders, restaurant]);
+  const total = parseAmount(amount) + parseAmount(fee);
+
+  // تنبيه لو الرقم موجود لعميل ثاني (نتفادى تكرار العملاء)
+  const phoneMatch = newCustomer && cPhone.trim().length >= 8 ? customers.find((c) => samePhone(c.phone, cPhone)) : undefined;
 
   const pickCustomer = (id: string) => {
     setCustomerId(id);
@@ -30,21 +46,29 @@ export default function NewOrder() {
     if (c) setAddress(c.address);
   };
 
+  const switchToExisting = (id: string) => {
+    setNewCustomer(false);
+    pickCustomer(id);
+  };
+
   const save = async () => {
     if (saving) return;
     if (!restaurantId) return notify("ناقص", "أضف مطعم أول من تبويب العملاء والمطاعم.");
     if (!items.trim()) return notify("ناقص", "اكتب محتوى الطلب.");
-    if (!(parseFloat(amount) > 0)) return notify("ناقص", "اكتب قيمة الطلب.");
+    if (!(parseAmount(amount) > 0)) return notify("ناقص", "اكتب قيمة الطلب.");
     if (!address.trim()) return notify("ناقص", "اكتب عنوان التوصيل.");
-
     if (newCustomer && (!cName.trim() || !cPhone.trim())) return notify("ناقص", "اكتب اسم العميل ورقم هاتفه.");
     if (!newCustomer && !customerId) return notify("ناقص", "اختر العميل.");
+
     setSaving(true);
     let cid = customerId;
     if (newCustomer) {
-      const c = await addCustomer({ name: cName.trim(), phone: cPhone.trim(), address: address.trim() });
-      if (!c) return setSaving(false);
-      cid = c.id;
+      if (phoneMatch) cid = phoneMatch.id;
+      else {
+        const c = await addCustomer({ name: cName.trim(), phone: cPhone.trim(), address: address.trim() });
+        if (!c) return setSaving(false);
+        cid = c.id;
+      }
     }
 
     const order = await addOrder({
@@ -52,8 +76,8 @@ export default function NewOrder() {
       restaurantId,
       driverId: driverId === "none" ? undefined : driverId,
       items: items.trim(),
-      amount: parseFloat(amount),
-      deliveryFee: parseFloat(fee) || 0,
+      amount: parseAmount(amount),
+      deliveryFee: parseAmount(fee),
       address: address.trim(),
       notes: notes.trim() || undefined,
     });
@@ -61,14 +85,36 @@ export default function NewOrder() {
     if (order) router.replace(`/order/${order.id}`);
   };
 
+  // عدد طلبات كل عميل عشان نرتّب الأكثر طلباً فوق
+  const customerOptions = useMemo(() => {
+    const count = new Map<string, number>();
+    orders.forEach((o) => count.set(o.customerId, (count.get(o.customerId) ?? 0) + 1));
+    return [...customers]
+      .sort((a, b) => (count.get(b.id) ?? 0) - (count.get(a.id) ?? 0))
+      .map((c) => ({ value: c.id, label: c.name, sub: `${c.phone} · ${c.address}`, search: c.phone }));
+  }, [customers, orders]);
+
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+        {source && (
+          <View style={[s.card, { backgroundColor: colors.primaryLight, borderColor: colors.primaryLight }]}>
+            <Text style={s.bold}>🔁 إعادة طلب #{source.number}</Text>
+          </View>
+        )}
+
         <Title>المطعم</Title>
         {restaurants.length === 0 ? (
           <Muted>ما فيه مطاعم. أضف مطعم أول.</Muted>
-        ) : (
+        ) : restaurants.length <= 6 ? (
           <Segmented options={restaurants.map((r) => ({ value: r.id, label: r.name }))} value={restaurantId} onChange={setRestaurantId} />
+        ) : (
+          <PickList
+            options={restaurants.map((r) => ({ value: r.id, label: r.name, sub: r.address }))}
+            value={restaurantId}
+            onChange={setRestaurantId}
+            placeholder="ابحث عن مطعم"
+          />
         )}
 
         <View style={{ height: 16 }} />
@@ -84,11 +130,17 @@ export default function NewOrder() {
         <View style={{ height: 10 }} />
         {newCustomer ? (
           <>
+            <Field label="رقم الهاتف" value={cPhone} onChangeText={setCPhone} keyboardType="phone-pad" placeholder="مثال: 99999999" />
+            {phoneMatch && (
+              <Pressable onPress={() => switchToExisting(phoneMatch.id)} style={[s.card, { borderColor: colors.warning, backgroundColor: "#FFFBEB" }]}>
+                <Text style={[s.bold, { color: colors.warning }]}>الرقم مسجّل باسم «{phoneMatch.name}»</Text>
+                <Muted style={{ marginTop: 2 }}>اضغط هنا لاستخدام العميل الموجود ({phoneMatch.address})</Muted>
+              </Pressable>
+            )}
             <Field label="اسم العميل" value={cName} onChangeText={setCName} />
-            <Field label="رقم الهاتف" value={cPhone} onChangeText={setCPhone} keyboardType="phone-pad" />
           </>
         ) : (
-          <Segmented options={customers.map((c) => ({ value: c.id, label: c.name }))} value={customerId} onChange={pickCustomer} />
+          <PickList options={customerOptions} value={customerId} onChange={pickCustomer} placeholder="ابحث بالاسم أو رقم الهاتف" />
         )}
 
         <View style={{ height: 16 }} />
@@ -105,15 +157,28 @@ export default function NewOrder() {
         <Field label="ملاحظات (اختياري)" value={notes} onChangeText={setNotes} />
 
         <Title>السائق</Title>
-        <Segmented
-          options={[{ value: "none", label: "لاحقاً" }, ...available.map((d) => ({ value: d.id, label: d.name }))]}
-          value={driverId}
-          onChange={setDriverId}
-        />
-        {available.length === 0 && <Muted style={{ marginTop: 6 }}>ما فيه سائق متاح الحين.</Muted>}
+        <Pressable onPress={() => setDriverId("none")} style={[s.pickRow, driverId === "none" && s.pickRowActive]}>
+          <Text style={[s.text, { flex: 1 }]}>تعيين لاحقاً</Text>
+        </Pressable>
+        {ranked.slice(0, 6).map((r, i) => (
+          <Pressable key={r.driver.id} onPress={() => setDriverId(r.driver.id)} style={[s.pickRow, driverId === r.driver.id && s.pickRowActive]}>
+            <View style={{ flex: 1 }}>
+              <Text style={s.text}>
+                {i === 0 ? "⭐ " : ""}
+                {r.driver.name}
+              </Text>
+              <Muted>
+                {r.km != null ? `${formatKm(r.km)} من المطعم · ~${etaMinutes(r.km)} د` : "الموقع غير معروف"}
+                {r.activeCount ? ` · معه ${r.activeCount} طلب` : ""}
+              </Muted>
+            </View>
+            <Badge label={driverStatusLabel[r.driver.status]} color={driverStatusColor[r.driver.status]} />
+          </Pressable>
+        ))}
+        {ranked.length === 0 && <Muted style={{ marginTop: 6 }}>ما فيه سائق متصل الحين.</Muted>}
 
         <View style={[s.card, { marginTop: 20 }]}>
-          <Text style={s.muted}>الإجمالي</Text>
+          <Text style={s.muted}>الإجمالي على العميل</Text>
           <Text style={[s.bold, { fontSize: 22 }]}>{formatMoney(total)}</Text>
         </View>
         <Button label={saving ? "جاري الحفظ..." : "حفظ الطلب"} icon="checkmark" onPress={save} disabled={saving} />

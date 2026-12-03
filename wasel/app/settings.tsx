@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useAuth } from "../src/auth";
 import { Badge, Button, Card, Muted, Row, s, Title } from "../src/components/ui";
-import { confirm } from "../src/confirm";
+import { confirm, notify } from "../src/confirm";
 import { useStore } from "../src/store";
 import { supabase } from "../src/supabase";
 import { colors } from "../src/theme";
@@ -12,7 +12,7 @@ type StaffRow = { user_id: string; email: string; approved: boolean };
 
 export default function Settings() {
   const { session, signOut } = useAuth();
-  const { orders, drivers, customers, restaurants, online, reload, addDemoData } = useStore();
+  const { orders, drivers, customers, restaurants, online, reload, addDemoData, addDemoOrders } = useStore();
   const [staff, setStaff] = useState<StaffRow[]>([]);
 
   const loadStaff = useCallback(async () => {
@@ -25,13 +25,16 @@ export default function Settings() {
   }, [loadStaff]);
 
   const setApproved = async (id: string, approved: boolean) => {
-    await supabase.from("staff").update({ approved }).eq("user_id", id);
+    const { error } = await supabase.from("staff").update({ approved }).eq("user_id", id);
+    if (error) notify("خطأ", error.message);
     loadStaff();
   };
   const removeStaff = async (id: string) => {
-    await supabase.from("staff").delete().eq("user_id", id);
+    const { error } = await supabase.from("staff").delete().eq("user_id", id);
+    if (error) notify("خطأ", error.message);
     loadStaff();
   };
+  const pending = staff.filter((m) => !m.approved).length;
 
   const isEmpty = drivers.length + customers.length + restaurants.length === 0;
 
@@ -48,7 +51,10 @@ export default function Settings() {
       </Card>
 
       <Card>
-        <Title>الموظفين والسائقين</Title>
+        <Row>
+          <Title>الموظفين والسائقين</Title>
+          {pending > 0 && <Badge label={`${pending} بانتظار`} color={colors.warning} />}
+        </Row>
         <Muted style={{ marginBottom: 8 }}>أي أحد يسوي حساب جديد يظهر هنا، وما يقدر يدخل إلا بعد موافقتك.</Muted>
         {staff.map((m) => {
           const me = m.user_id === session?.user.id;
@@ -89,6 +95,16 @@ export default function Settings() {
         />
       )}
 
+      {!isEmpty && orders.length === 0 && (
+        <Button
+          label="إضافة طلبات تجريبية (آخر 14 يوم)"
+          variant="outline"
+          icon="sparkles-outline"
+          onPress={() => confirm("طلبات تجريبية", "بنضيف 60 طلب تجريبي مسلّم لآخر 14 يوم عشان تجرب التقارير. تكمل؟", addDemoOrders, "إضافة")}
+          style={{ marginBottom: 12 }}
+        />
+      )}
+
       <Button
         label="تسجيل خروج"
         variant="danger"
@@ -102,7 +118,7 @@ export default function Settings() {
       />
 
       <Muted style={{ marginTop: 24 }}>
-        {session?.user.email} · واصل — إدارة التوصيل 1.1.0
+        {session?.user.email} · واصل — إدارة التوصيل 2.0.0
       </Muted>
     </ScrollView>
   );

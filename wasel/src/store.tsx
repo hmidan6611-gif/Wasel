@@ -50,6 +50,7 @@ const toRestaurant = (r: any): Restaurant => ({ id: r.id, name: r.name, phone: r
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 type NewOrder = Omit<Order, "id" | "number" | "status" | "createdAt" | "updatedAt">;
+export type OrderPatch = Partial<Pick<Order, "customerId" | "restaurantId" | "items" | "amount" | "deliveryFee" | "address" | "notes">>;
 
 interface Store extends AppData {
   ready: boolean;
@@ -60,6 +61,11 @@ interface Store extends AppData {
   addOrder: (o: NewOrder) => Promise<Order | null>;
   setOrderStatus: (id: string, status: OrderStatus) => Promise<void>;
   assignDriver: (orderId: string, driverId: string) => Promise<void>;
+  unassignDriver: (orderId: string) => Promise<void>;
+  editOrder: (id: string, patch: OrderPatch) => Promise<boolean>;
+  editDriver: (id: string, patch: Partial<Pick<Driver, "name" | "phone" | "vehicle">>) => Promise<boolean>;
+  editCustomer: (id: string, patch: Partial<Omit<Customer, "id">>) => Promise<boolean>;
+  editRestaurant: (id: string, patch: Partial<Omit<Restaurant, "id">>) => Promise<boolean>;
   addDriver: (d: Omit<Driver, "id" | "status" | "lastSeen" | "lat" | "lng">) => Promise<void>;
   setDriverStatus: (id: string, status: DriverStatus) => Promise<void>;
   updateDriverLocation: (id: string, lat: number, lng: number) => Promise<void>;
@@ -69,6 +75,7 @@ interface Store extends AppData {
   addRestaurant: (r: Omit<Restaurant, "id">) => Promise<void>;
   removeRestaurant: (id: string) => Promise<void>;
   addDemoData: () => Promise<void>;
+  addDemoOrders: () => Promise<void>;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -87,6 +94,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   const [myDriverId, setMyDriverIdState] = useState<string | null>(null);
   const ordersRef = useRef<Order[]>([]);
   ordersRef.current = data.orders;
+  const driversRef = useRef<Driver[]>([]);
+  driversRef.current = data.drivers;
   const myDriverRef = useRef<string | null>(null);
   myDriverRef.current = myDriverId;
 
@@ -111,8 +120,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     } else {
       const { data: rows, error } = await supabase.from(table).select("*").order("created_at");
       if (error) throw error;
-      const map = table === "drivers" ? toDriver : table === "customers" ? toCustomer : toRestaurant;
-      setData((d) => ({ ...d, [table]: rows.map(map) }));
+      if (table === "drivers") setData((d) => ({ ...d, drivers: rows.map(toDriver) }));
+      else if (table === "customers") setData((d) => ({ ...d, customers: rows.map(toCustomer) }));
+      else setData((d) => ({ ...d, restaurants: rows.map(toRestaurant) }));
     }
   }, []);
 
@@ -227,11 +237,33 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
   const updateOrder = async (id: string, patch: Record<string, unknown>) => {
     const { data: row, error } = await supabase.from("orders").update(patch).eq("id", id).select().single();
-    if (!fail(error)) upsertLocal("orders", toOrder(row));
+    if (fail(error)) return false;
+    upsertLocal("orders", toOrder(row));
+    return true;
   };
 
-  const setOrderStatus = useCallback((id: string, status: OrderStatus) => updateOrder(id, { status }), []);
-  const assignDriver = useCallback((orderId: string, driverId: string) => updateOrder(orderId, { driver_id: driverId }), []);
+  const setOrderStatus = useCallback(async (id: string, status: OrderStatus) => {
+    await updateOrder(id, { status });
+  }, []);
+  const assignDriver = useCallback(async (orderId: string, driverId: string) => {
+    await updateOrder(orderId, { driver_id: driverId });
+  }, []);
+  // قاعدة البيانات ترجّع الحالة "جديد" تلقائياً لما ينشال السائق
+  const unassignDriver = useCallback(async (orderId: string) => {
+    await updateOrder(orderId, { driver_id: null });
+  }, []);
+
+  const editOrder = useCallback((id: string, p: OrderPatch) => {
+    const patch: Record<string, unknown> = {};
+    if (p.customerId !== undefined) patch.customer_id = p.customerId;
+    if (p.restaurantId !== undefined) patch.restaurant_id = p.restaurantId;
+    if (p.items !== undefined) patch.items = p.items;
+    if (p.amount !== undefined) patch.amount = p.amount;
+    if (p.deliveryFee !== undefined) patch.delivery_fee = p.deliveryFee;
+    if (p.address !== undefined) patch.address = p.address;
+    if ("notes" in p) patch.notes = p.notes || null;
+    return updateOrder(id, patch);
+  }, []);
 
   const addDriver: Store["addDriver"] = useCallback(async (dr) => {
     const { data: row, error } = await supabase.from("drivers").insert({ name: dr.name, phone: dr.phone, vehicle: dr.vehicle }).select().single();
@@ -242,23 +274,40 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     const { data: row, error } = await supabase.from("drivers").update(patch).eq("id", id).select().single();
     if (error) {
       if (!silent) fail(error);
-      return;
+      return false;
     }
     upsertLocal("drivers", toDriver(row));
+    return true;
   };
 
-  const setDriverStatus = useCallback(
-    (id: string, status: DriverStatus) => updateDriver(id, { status, last_seen: new Date().toISOString() }),
-    []
-  );
+  const editDriver = useCallback((id: string, patch: Partial<Pick<Driver, "name" | "phone" | "vehicle">>) => updateDriver(id, patch), []);
 
+  const editCustomer = useCallback(async (id: string, patch: Partial<Omit<Customer, "id">>) => {
+    const { data: row, error } = await supabase.from("customers").update(patch).eq("id", id).select().single();
+    if (fail(error)) return false;
+    upsertLocal("customers", toCustomer(row));
+    return true;
+  }, []);
+
+  const editRestaurant = useCallback(async (id: string, patch: Partial<Omit<Restaurant, "id">>) => {
+    const { data: row, error } = await supabase.from("restaurants").update(patch).eq("id", id).select().single();
+    if (fail(error)) return false;
+    upsertLocal("restaurants", toRestaurant(row));
+    return true;
+  }, []);
+
+  const setDriverStatus = useCallback(async (id: string, status: DriverStatus) => {
+    await updateDriver(id, { status, last_seen: new Date().toISOString() });
+  }, []);
+
+  // نقرأ السائقين من ref عشان دالة التتبع (المحفوظة داخل watchPosition) تشوف آخر حالة دائماً
   const updateDriverLocation = useCallback(async (id: string, lat: number, lng: number) => {
-    const current = data.drivers.find((x) => x.id === id);
+    const current = driversRef.current.find((x) => x.id === id);
     const patch: Record<string, unknown> = { lat, lng, last_seen: new Date().toISOString() };
     if (current?.status === "offline") patch.status = "available";
     // صامت: التتبع يتكرر كثير وما نبي رسائل خطأ مزعجة
     await updateDriver(id, patch, true);
-  }, [data.drivers]);
+  }, []);
 
   const removeById = async (table: "drivers" | "customers" | "restaurants", id: string) => {
     if (table === "drivers") {
@@ -297,6 +346,36 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     if (!fail(r1.error || r2.error || r3.error)) await reload();
   }, [reload]);
 
+  // طلبات تجريبية لآخر 14 يوم عشان تبان التقارير (تحتاج مطاعم وعملاء وسائقين)
+  const addDemoOrders = useCallback(async () => {
+    const { restaurants: rs, customers: cs, drivers: ds } = data;
+    if (!rs.length || !cs.length || !ds.length) return notify("ناقص", "أضف البيانات التجريبية (مطاعم وعملاء وسائقين) أول.");
+    const pick = <T,>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
+    const menu = ["2 شاورما دجاج + بطاطا", "برجر لحم + بيبسي", "بيتزا وسط مارغريتا", "مجبوس دجاج", "سلطة سيزر + عصير", "4 فلافل + حمص"];
+    const rows = Array.from({ length: 60 }, () => {
+      const daysAgo = Math.floor(Math.random() * 14);
+      const created = new Date(Date.now() - daysAgo * 86400000);
+      created.setHours(11 + Math.floor(Math.random() * 12), Math.floor(Math.random() * 60), 0, 0);
+      if (created.getTime() > Date.now()) created.setTime(Date.now() - 3600000 * (1 + Math.random() * 3));
+      const cancelled = Math.random() < 0.07;
+      const c = pick(cs);
+      return {
+        customer_id: c.id,
+        restaurant_id: pick(rs).id,
+        driver_id: pick(ds).id,
+        items: pick(menu),
+        amount: Math.round((2 + Math.random() * 10) * 4) / 4,
+        delivery_fee: pick([0.75, 1, 1, 1.5]),
+        address: c.address,
+        status: cancelled ? "cancelled" : "delivered",
+        created_at: created.toISOString(),
+        delivered_at: cancelled ? null : new Date(created.getTime() + (18 + Math.random() * 35) * 60000).toISOString(),
+      };
+    });
+    const { error } = await supabase.from("orders").insert(rows);
+    if (!fail(error)) await reload();
+  }, [data, reload]);
+
   const value = useMemo<Store>(
     () => ({
       ...data,
@@ -308,6 +387,11 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       addOrder,
       setOrderStatus,
       assignDriver,
+      unassignDriver,
+      editOrder,
+      editDriver,
+      editCustomer,
+      editRestaurant,
       addDriver,
       setDriverStatus,
       updateDriverLocation,
@@ -317,8 +401,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       addRestaurant,
       removeRestaurant,
       addDemoData,
+      addDemoOrders,
     }),
-    [data, ready, online, myDriverId, setMyDriverId, reload, updateDriverLocation, addDemoData]
+    [data, ready, online, myDriverId, setMyDriverId, reload, updateDriverLocation, addDemoData, addDemoOrders]
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

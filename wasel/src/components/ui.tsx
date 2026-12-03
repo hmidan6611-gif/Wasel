@@ -23,8 +23,8 @@ export function Card({ children, style, onPress }: { children: React.ReactNode; 
   return <View style={[s.card, style]}>{children}</View>;
 }
 
-export function Title({ children }: { children: React.ReactNode }) {
-  return <Text style={s.title}>{children}</Text>;
+export function Title({ children, style }: { children: React.ReactNode; style?: object }) {
+  return <Text style={[s.title, style]}>{children}</Text>;
 }
 
 export function Muted({ children, style }: { children: React.ReactNode; style?: object }) {
@@ -158,7 +158,124 @@ export function Fab({ onPress, icon = "add" }: { onPress: () => void; icon?: key
   );
 }
 
+/** قائمة اختيار مع بحث — للعملاء والمطاعم لما يكثرون */
+export function PickList<T extends string>({
+  options,
+  value,
+  onChange,
+  placeholder = "بحث...",
+  max = 6,
+}: {
+  options: { value: T; label: string; sub?: string; search?: string }[];
+  value: T;
+  onChange: (v: T) => void;
+  placeholder?: string;
+  max?: number;
+}) {
+  const [q, setQ] = React.useState("");
+  const query = q.trim().toLowerCase();
+  const selected = options.find((o) => o.value === value);
+  const matches = options.filter((o) => !query || `${o.label} ${o.sub ?? ""} ${o.search ?? ""}`.toLowerCase().includes(query));
+  const others = matches.filter((o) => o.value !== value);
+  const shown = others.slice(0, max);
+  const hidden = others.length - shown.length;
+  return (
+    <View>
+      {selected && (
+        <View style={[s.pickRow, s.pickRowActive]}>
+          <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
+          <View style={{ flex: 1 }}>
+            <Text style={s.bold}>{selected.label}</Text>
+            {selected.sub ? <Text style={s.muted}>{selected.sub}</Text> : null}
+          </View>
+        </View>
+      )}
+      {options.length > 1 && (
+        <TextInput placeholder={placeholder} placeholderTextColor="#94A3B8" value={q} onChangeText={setQ} style={[s.input, { marginVertical: 8 }]} />
+      )}
+      {shown.map((o) => (
+        <Pressable
+          key={o.value}
+          onPress={() => {
+            onChange(o.value);
+            setQ("");
+          }}
+          style={({ pressed }) => [s.pickRow, pressed && { opacity: 0.6 }]}
+        >
+          <Ionicons name="ellipse-outline" size={20} color={colors.muted} />
+          <View style={{ flex: 1 }}>
+            <Text style={s.text}>{o.label}</Text>
+            {o.sub ? <Text style={s.muted}>{o.sub}</Text> : null}
+          </View>
+        </Pressable>
+      ))}
+      {hidden > 0 && <Text style={[s.muted, { marginTop: 4 }]}>و{hidden} غيرهم… اكتب للبحث</Text>}
+      {query && matches.length === 0 && <Text style={[s.muted, { marginTop: 4 }]}>ما فيه نتائج</Text>}
+    </View>
+  );
+}
+
+export function IconButton({
+  icon,
+  onPress,
+  color = colors.primary,
+  bg = colors.primaryLight,
+  label,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  onPress: () => void;
+  color?: string;
+  bg?: string;
+  label?: string;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityLabel={label}
+      style={({ pressed }) => [{ backgroundColor: bg, padding: 8, borderRadius: 20, opacity: pressed ? 0.7 : 1 }]}
+    >
+      <Ionicons name={icon} size={18} color={color} />
+    </Pressable>
+  );
+}
+
+export function OfflineBanner({ online, onRetry }: { online: boolean; onRetry: () => void }) {
+  if (online) return null;
+  return (
+    <Pressable onPress={onRetry} style={s.offline}>
+      <Ionicons name="cloud-offline-outline" size={18} color="#fff" />
+      <Text style={{ color: "#fff", fontWeight: "700", flex: 1 }}>غير متصل — تشوف آخر نسخة محفوظة. اضغط للمحاولة.</Text>
+    </Pressable>
+  );
+}
+
+export function Divider() {
+  return <View style={{ height: 1, backgroundColor: colors.border, marginVertical: 10 }} />;
+}
+
 export const s = StyleSheet.create({
+  pickRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: "#fff",
+    marginTop: 6,
+  },
+  pickRowActive: { borderColor: colors.primary, backgroundColor: colors.primaryLight + "66" },
+  offline: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: colors.danger,
+    padding: 10,
+    borderRadius: 12,
+    marginBottom: 12,
+  },
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 16, paddingBottom: 100 },
   card: {

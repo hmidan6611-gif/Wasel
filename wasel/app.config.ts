@@ -6,7 +6,7 @@ const bundleId = "com.wasel.delivery";
 const config: ExpoConfig = {
   name: "واصل — إدارة التوصيل",
   slug: "wasel-delivery",
-  version: "1.0.0",
+  version: "2.0.0",
   orientation: "portrait",
   icon: "./assets/images/icon.png",
   scheme: "wasel",

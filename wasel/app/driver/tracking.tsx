@@ -1,9 +1,9 @@
 import * as Location from "expo-location";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { Linking, ScrollView, Text, View } from "react-native";
 import { OrderCard } from "../../src/components/OrderCard";
-import { Badge, Button, Card, Muted, s, Segmented, Title } from "../../src/components/ui";
+import { Badge, Button, Card, Muted, Row, s, Segmented, Title } from "../../src/components/ui";
 import { notify } from "../../src/confirm";
 import { setupNotifications } from "../../src/notifications";
 import { useStore } from "../../src/store";
@@ -12,7 +12,7 @@ import { colors, timeAgo } from "../../src/theme";
 // وضع السائق: السائق يفتح هذه الشاشة على جواله، يختار اسمه، ويشارك موقعه
 export default function Tracking() {
   const params = useLocalSearchParams<{ driverId?: string }>();
-  const { drivers, orders, updateDriverLocation, setDriverStatus, setOrderStatus, myDriverId, setMyDriverId } = useStore();
+  const { drivers, orders, restaurants, customers, updateDriverLocation, setDriverStatus, setOrderStatus, myDriverId, setMyDriverId } = useStore();
   const [driverId, setDriverId] = useState(params.driverId ?? myDriverId ?? drivers[0]?.id ?? "");
 
   // اربط هذا الجهاز بالسائق المختار عشان توصله تنبيهات طلباته
@@ -108,20 +108,48 @@ export default function Tracking() {
 
       <Title>طلباتي ({myOrders.length})</Title>
       {myOrders.length === 0 && <Muted>ما عندك طلبات حالياً.</Muted>}
-      {myOrders.map((o) => (
-        <View key={o.id}>
-          <OrderCard order={o} />
-          <Button
-            label={o.status === "assigned" ? "استلمت الطلب من المطعم" : "سلّمت الطلب للعميل"}
-            icon="checkmark-circle-outline"
-            onPress={() => setOrderStatus(o.id, o.status === "assigned" ? "picked" : "delivered")}
-            style={{ marginTop: -4, marginBottom: 16 }}
-          />
-        </View>
-      ))}
+      {myOrders.map((o) => {
+        const r = restaurants.find((x) => x.id === o.restaurantId);
+        const c = customers.find((x) => x.id === o.customerId);
+        // قبل الاستلام: الملاحة للمطعم. بعد الاستلام: لعنوان العميل
+        const navUrl =
+          o.status === "assigned" && r
+            ? `https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}`
+            : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.address)}`;
+        const callPhone = o.status === "assigned" ? r?.phone : c?.phone;
+        return (
+          <View key={o.id}>
+            <OrderCard order={o} />
+            <Row style={{ marginTop: -4, marginBottom: 8 }}>
+              <Button
+                label={o.status === "assigned" ? "الطريق للمطعم" : "الطريق للعميل"}
+                icon="navigate-outline"
+                variant="outline"
+                onPress={() => Linking.openURL(navUrl)}
+                style={{ flex: 1 }}
+              />
+              {callPhone ? (
+                <Button
+                  label={o.status === "assigned" ? "اتصل بالمطعم" : "اتصل بالعميل"}
+                  icon="call-outline"
+                  variant="outline"
+                  onPress={() => Linking.openURL(`tel:${callPhone}`)}
+                  style={{ flex: 1 }}
+                />
+              ) : null}
+            </Row>
+            <Button
+              label={o.status === "assigned" ? "استلمت الطلب من المطعم" : "سلّمت الطلب للعميل"}
+              icon="checkmark-circle-outline"
+              onPress={() => setOrderStatus(o.id, o.status === "assigned" ? "picked" : "delivered")}
+              style={{ marginBottom: 16 }}
+            />
+          </View>
+        );
+      })}
 
       <Muted style={{ marginTop: 10 }}>
-        ملاحظة: التتبع يشتغل والتطبيق مفتوح. عشان يشوف المدير موقع السائق من جهاز ثاني لازم ربط التطبيق بسيرفر (مثل Supabase).
+        ملاحظة: مشاركة الموقع تشتغل والتطبيق مفتوح على هذه الشاشة. المدير يشوف موقعك مباشرة على خريطة السائقين.
       </Muted>
     </ScrollView>
   );

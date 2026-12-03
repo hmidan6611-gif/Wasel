@@ -1,59 +1,105 @@
+import * as Location from "expo-location";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 import { Button, Field, Muted, s } from "../../src/components/ui";
 import { notify } from "../../src/confirm";
 import { useStore } from "../../src/store";
+import { colors } from "../../src/theme";
+import { parseLatLng, samePhone } from "../../src/utils";
 
-export default function NewPartner() {
-  const { type } = useLocalSearchParams<{ type?: string }>();
+// إضافة أو تعديل عميل/مطعم. id موجود = تعديل
+export default function PartnerForm() {
+  const { type, id } = useLocalSearchParams<{ type?: string; id?: string }>();
   const isRestaurant = type === "restaurant";
-  const { addCustomer, addRestaurant } = useStore();
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [address, setAddress] = useState("");
-  const [lat, setLat] = useState("");
-  const [lng, setLng] = useState("");
+  const { customers, restaurants, addCustomer, addRestaurant, editCustomer, editRestaurant } = useStore();
+  const existing = id ? (isRestaurant ? restaurants : customers).find((x) => x.id === id) : undefined;
+  const existingRestaurant = isRestaurant ? restaurants.find((x) => x.id === id) : undefined;
+
+  const [name, setName] = useState(existing?.name ?? "");
+  const [phone, setPhone] = useState(existing?.phone ?? "");
+  const [address, setAddress] = useState(existing?.address ?? "");
+  const [coords, setCoords] = useState(existingRestaurant ? `${existingRestaurant.lat}, ${existingRestaurant.lng}` : "");
+  const [locating, setLocating] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const parsed = parseLatLng(coords);
+  const duplicate =
+    !isRestaurant && phone.trim().length >= 8 ? customers.find((c) => c.id !== id && samePhone(c.phone, phone)) : undefined;
+
+  const locateMe = async () => {
+    setLocating(true);
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== "granted") return notify("الموقع", "لازم تسمح باستخدام الموقع.");
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+      setCoords(`${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`);
+    } catch {
+      notify("الموقع", "ما قدرنا نحدد موقعك. جرّب مرة ثانية أو الصق رابط من خرائط Google.");
+    } finally {
+      setLocating(false);
+    }
+  };
 
   const save = async () => {
     if (!name.trim() || !phone.trim() || !address.trim()) return notify("ناقص", "عبّ الاسم والهاتف والعنوان.");
+    if (isRestaurant && coords.trim() && !parsed) return notify("الموقع", "ما فهمنا الإحداثيات. الصق رابط خرائط Google أو اكتبها بالشكل 29.33, 48.07");
+    setSaving(true);
+    const base = { name: name.trim(), phone: phone.trim(), address: address.trim() };
+    let ok = true;
     if (isRestaurant) {
-      const la = parseFloat(lat);
-      const ln = parseFloat(lng);
-      await addRestaurant({
-        name: name.trim(),
-        phone: phone.trim(),
-        address: address.trim(),
-        // إذا ما انكتبت الإحداثيات نحط موقع وسط مدينة الكويت
-        lat: isNaN(la) ? 29.3759 : la,
-        lng: isNaN(ln) ? 47.9774 : ln,
-      });
+      // إذا ما انكتبت الإحداثيات نحط موقع وسط مدينة الكويت
+      const loc = parsed ?? (existingRestaurant ? { lat: existingRestaurant.lat, lng: existingRestaurant.lng } : { lat: 29.3759, lng: 47.9774 });
+      if (existing) ok = await editRestaurant(existing.id, { ...base, ...loc });
+      else await addRestaurant({ ...base, ...loc });
     } else {
-      await addCustomer({ name: name.trim(), phone: phone.trim(), address: address.trim() });
+      if (existing) ok = await editCustomer(existing.id, base);
+      else ok = !!(await addCustomer(base));
     }
-    router.back();
+    setSaving(false);
+    if (ok) router.back();
   };
 
+  const title = `${existing ? "تعديل" : "إضافة"} ${isRestaurant ? "مطعم" : "عميل"}`;
+
   return (
-    <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ title: isRestaurant ? "إضافة مطعم" : "إضافة عميل" }} />
-      <Field label={isRestaurant ? "اسم المطعم" : "اسم العميل"} value={name} onChangeText={setName} />
-      <Field label="رقم الهاتف" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-      <Field label="العنوان" value={address} onChangeText={setAddress} placeholder="المنطقة، القطعة، الشارع، المبنى" />
-      {isRestaurant && (
-        <>
-          <Muted style={{ marginBottom: 8 }}>موقع المطعم على الخريطة (اختياري): انسخه من خرائط Google.</Muted>
-          <View style={{ flexDirection: "row", gap: 10 }}>
-            <View style={{ flex: 1 }}>
-              <Field label="خط العرض" value={lat} onChangeText={setLat} keyboardType="numbers-and-punctuation" placeholder="29.3375" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Field label="خط الطول" value={lng} onChangeText={setLng} keyboardType="numbers-and-punctuation" placeholder="48.0763" />
-            </View>
-          </View>
-        </>
-      )}
-      <Button label="حفظ" icon="checkmark" onPress={save} style={{ marginTop: 10 }} />
-    </ScrollView>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+        <Stack.Screen options={{ title }} />
+        <Field label={isRestaurant ? "اسم المطعم" : "اسم العميل"} value={name} onChangeText={setName} />
+        <Field label="رقم الهاتف" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+        {duplicate && (
+          <Text style={{ color: colors.warning, marginTop: -8, marginBottom: 12, textAlign: "left" }}>⚠️ الرقم مسجّل باسم «{duplicate.name}»</Text>
+        )}
+        <Field label="العنوان" value={address} onChangeText={setAddress} placeholder="المنطقة، القطعة، الشارع، المبنى" />
+        {isRestaurant && (
+          <>
+            <Field
+              label="موقع المطعم على الخريطة"
+              value={coords}
+              onChangeText={setCoords}
+              placeholder="الصق رابط خرائط Google أو 29.3375, 48.0763"
+              autoCapitalize="none"
+            />
+            {coords.trim() !== "" && (
+              <Muted style={{ marginTop: -8, marginBottom: 10, color: parsed ? colors.success : colors.danger }}>
+                {parsed ? `✓ ${parsed.lat.toFixed(5)}, ${parsed.lng.toFixed(5)}` : "✗ ما قدرنا نقرأ الموقع"}
+              </Muted>
+            )}
+            <Button
+              label={locating ? "جاري تحديد الموقع..." : "استخدم موقعي الحالي"}
+              icon="locate-outline"
+              variant="outline"
+              onPress={locateMe}
+              disabled={locating}
+              style={{ marginBottom: 6 }}
+            />
+            <Muted style={{ marginBottom: 8 }}>الموقع يساعد التطبيق يقترح أقرب سائق للمطعم.</Muted>
+          </>
+        )}
+        <View style={{ height: 10 }} />
+        <Button label={saving ? "جاري الحفظ..." : "حفظ"} icon="checkmark" onPress={save} disabled={saving} />
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
