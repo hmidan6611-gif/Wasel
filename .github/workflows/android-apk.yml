@@ -74,8 +74,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          VERSION=$(node -p "require('./package.json').version")
-          cp ../out/wasel-$VERSION.apk ../out/wasel.apk
+          VERSION=$(grep -oP 'version: "\K[0-9.]+' app.config.ts | head -1)
+          cp ../out/wasel-*.apk ../out/wasel.apk
           gh release view apk-latest >/dev/null 2>&1 || gh release create apk-latest --target "$GITHUB_SHA" --title "واصل — آخر نسخة للأندرويد" --notes "نزّل wasel.apk وثبّته على الجوال."
           gh release edit apk-latest --title "واصل $VERSION — آخر نسخة للأندرويد" --notes "نزّل **wasel.apk** وثبّته على الجوال. النسخة: $VERSION"
           gh release upload apk-latest ../out/wasel.apk --clobber
