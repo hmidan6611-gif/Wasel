@@ -2,7 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { memo } from "react";
 import { Text, View } from "react-native";
-import { t } from "../i18n";
+import { getLang, t } from "../i18n";
+import { addressLine } from "./AddressView";
 import { useStore } from "../store";
 import { colors, formatMoney, orderStatusColor, orderStatusLabel, timeAgo } from "../theme";
 import type { Order } from "../types";
@@ -28,7 +29,7 @@ export const OrderCard = memo(function OrderCard({ order }: { order: Order }) {
       </Row>
       <View style={{ marginTop: 8, gap: 4 }}>
         <Line icon="restaurant-outline" text={restaurant?.name ?? t("deleted_restaurant")} />
-        <Line icon="person-outline" text={customer ? `${customer.name} · ${order.address}` : order.address || t("deleted_customer")} />
+        <Line icon="person-outline" text={customer ? `${customer.name} · ${addressLine(order.address, getLang())}` : addressLine(order.address, getLang()) || t("deleted_customer")} />
         <Line icon="bicycle-outline" text={driver ? driver.name : t("no_driver")} muted={!driver} />
       </View>
       <Row style={{ marginTop: 10 }}>

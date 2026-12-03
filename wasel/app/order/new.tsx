@@ -2,7 +2,9 @@ import { hasPro } from "../../src/billing";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { AddressForm, addressError, approxPoint, finalAddress, initAddress } from "../../src/components/AddressForm";
 import { Badge, Button, Field, Muted, PickList, s, Segmented, Title } from "../../src/components/ui";
+import { hasKuwaitParts } from "../../src/kuwait";
 import { notify } from "../../src/confirm";
 import { useStore } from "../../src/store";
 import type { PaymentMethod } from "../../src/types";
@@ -27,7 +29,12 @@ export default function NewOrder() {
   const [newCustomer, setNewCustomer] = useState(!initialCustomer);
   const [cName, setCName] = useState("");
   const [cPhone, setCPhone] = useState("");
-  const [address, setAddress] = useState(source?.address ?? initialCustomer?.address ?? "");
+  const [init0] = useState(() => {
+    const src = source ?? initialCustomer;
+    return initAddress(src?.address, src?.lat, src?.lng);
+  });
+  const [addr, setAddr] = useState(init0.addr);
+  const [loc, setLoc] = useState(init0.loc);
   const [items, setItems] = useState(source?.items ?? "");
   const [amount, setAmount] = useState(source ? String(source.amount) : "");
   const [fee, setFee] = useState(source ? String(source.deliveryFee) : lastFee);
@@ -35,13 +42,12 @@ export default function NewOrder() {
   const [payment, setPayment] = useState<PaymentMethod>(source?.paymentMethod ?? "cash");
   const pro = hasPro(company);
   const [driverId, setDriverId] = useState(company.autoAssign && pro ? "auto" : "none");
-  const initialLoc = source?.lat != null ? `${source.lat},${source.lng}` : initialCustomer?.lat != null ? `${initialCustomer.lat},${initialCustomer.lng}` : "";
-  const [loc, setLoc] = useState(initialLoc);
   const point = parseLatLng(loc);
+  const rankPoint = approxPoint(loc, addr);
   const [saving, setSaving] = useState(false);
 
   const restaurant = restaurants.find((r) => r.id === restaurantId);
-  const ranked = useMemo(() => rankDrivers(drivers, orders, restaurant, undefined, ratings, point ?? undefined), [drivers, orders, restaurant, ratings, point?.lat, point?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ranked = useMemo(() => rankDrivers(drivers, orders, restaurant, undefined, ratings, rankPoint ?? undefined), [drivers, orders, restaurant, ratings, rankPoint?.lat, rankPoint?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
   const total = parseAmount(amount) + parseAmount(fee);
 
   // تنبيه لو الرقم موجود لعميل ثاني (نتفادى تكرار العملاء)
@@ -51,8 +57,9 @@ export default function NewOrder() {
     setCustomerId(id);
     const c = customers.find((x) => x.id === id);
     if (c) {
-      setAddress(c.address);
-      setLoc(c.lat != null && c.lng != null ? `${c.lat},${c.lng}` : "");
+      const i = initAddress(c.address, c.lat, c.lng);
+      setAddr(i.addr);
+      setLoc(i.loc);
     }
   };
 
@@ -66,7 +73,9 @@ export default function NewOrder() {
     if (!restaurantId) return notify("ناقص", "أضف مطعم أول من تبويب العملاء والمطاعم.");
     if (!items.trim()) return notify("ناقص", "اكتب محتوى الطلب.");
     if (!(parseAmount(amount) > 0)) return notify("ناقص", "اكتب قيمة الطلب.");
-    if (!address.trim()) return notify("ناقص", "اكتب عنوان التوصيل.");
+    const addrErr = addressError(addr, loc);
+    if (addrErr) return notify("العنوان ناقص", addrErr);
+    const address = finalAddress(addr, loc);
     if (newCustomer && (!cName.trim() || !cPhone.trim())) return notify("ناقص", "اكتب اسم العميل ورقم هاتفه.");
     if (!newCustomer && !customerId) return notify("ناقص", "اختر العميل.");
 
@@ -75,7 +84,7 @@ export default function NewOrder() {
     if (newCustomer) {
       if (phoneMatch) cid = phoneMatch.id;
       else {
-        const c = await addCustomer({ name: cName.trim(), phone: cPhone.trim(), address: address.trim(), ...(point ? { lat: point.lat, lng: point.lng } : {}) });
+        const c = await addCustomer({ name: cName.trim(), phone: cPhone.trim(), address, ...(point ? { lat: point.lat, lng: point.lng } : {}) });
         if (!c) return setSaving(false);
         cid = c.id;
       }
@@ -83,7 +92,13 @@ export default function NewOrder() {
 
     // نحفظ موقع العميل عشان الطلبات الجاية
     const existing = customers.find((c) => c.id === cid);
-    if (point && existing && existing.lat == null) editCustomer(cid, { lat: point.lat, lng: point.lng });
+    if (existing) {
+      const patch: { address?: string; lat?: number; lng?: number } = {};
+      if (point && existing.lat == null) Object.assign(patch, { lat: point.lat, lng: point.lng });
+      // العميل عنوانه القديم نص حر ← نحفظ العنوان المفصّل الجديد
+      if (address !== existing.address && hasKuwaitParts(address) && !hasKuwaitParts(existing.address)) patch.address = address;
+      if (Object.keys(patch).length) editCustomer(cid, patch);
+    }
 
     const order = await addOrder({
       customerId: cid,
@@ -94,7 +109,7 @@ export default function NewOrder() {
       items: items.trim(),
       amount: parseAmount(amount),
       deliveryFee: parseAmount(fee),
-      address: address.trim(),
+      address,
       notes: notes.trim() || undefined,
       paymentMethod: payment,
     });
@@ -161,9 +176,8 @@ export default function NewOrder() {
         )}
 
         <View style={{ height: 16 }} />
-        <Field label="عنوان التوصيل" value={address} onChangeText={setAddress} placeholder="المنطقة، القطعة، الشارع، المنزل" />
-        <Field label="موقع العميل (اختياري): الصق رابط خرائط Google أو الإحداثيات" value={loc} onChangeText={setLoc} autoCapitalize="none" placeholder="https://maps.google.com/... أو 29.37,47.98" />
-        {loc ? <Muted style={{ marginTop: -8, marginBottom: 12, color: point ? colors.success : colors.danger }}>{point ? `📍 ${point.lat.toFixed(5)}, ${point.lng.toFixed(5)} — يحسّن الوقت المتوقع والتوزيع والتتبع` : "ما قدرنا نقرأ الموقع"}</Muted> : null}
+        <Title>عنوان التوصيل</Title>
+        <AddressForm value={addr} onChange={setAddr} loc={loc} onLoc={setLoc} />
         <Field label="محتوى الطلب" value={items} onChangeText={setItems} multiline placeholder="مثال: 2 شاورما + بطاطا" />
         <View style={{ flexDirection: "row", gap: 10 }}>
           <View style={{ flex: 1 }}>

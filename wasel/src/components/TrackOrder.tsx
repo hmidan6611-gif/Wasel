@@ -209,7 +209,7 @@ export function TrackOrder({ token }: { token: string }) {
       <Card>
         <Title>تفاصيل الطلب</Title>
         <Text style={s.text}>{data.items}</Text>
-        <Muted style={{ marginTop: 4 }}>{data.address}</Muted>
+        <Muted style={{ marginTop: 4 }}>{data.address.replace(/\s*🔗\s*\S+/g, "")}</Muted>
         <Row style={{ marginTop: 8 }}>
           <Text style={s.muted}>الإجمالي</Text>
           <Text style={[s.bold, { color: colors.primary }]}>{formatMoney(Number(data.total))}</Text>

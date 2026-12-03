@@ -2,7 +2,8 @@ import * as Location from "expo-location";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
-import { Button, Field, Muted, s } from "../../src/components/ui";
+import { AddressForm, addressError, finalAddress, initAddress } from "../../src/components/AddressForm";
+import { Button, Field, Muted, s, Title } from "../../src/components/ui";
 import { notify } from "../../src/confirm";
 import { useStore } from "../../src/store";
 import { colors } from "../../src/theme";
@@ -20,9 +21,9 @@ export default function PartnerForm() {
   const [phone, setPhone] = useState(existing?.phone ?? "");
   const [address, setAddress] = useState(existing?.address ?? "");
   const existingCustomer = !isRestaurant ? customers.find((x) => x.id === id) : undefined;
-  const [coords, setCoords] = useState(
-    existingRestaurant ? `${existingRestaurant.lat}, ${existingRestaurant.lng}` : existingCustomer?.lat != null ? `${existingCustomer.lat}, ${existingCustomer.lng}` : ""
-  );
+  const [init0] = useState(() => initAddress(existingCustomer?.address, existingCustomer?.lat, existingCustomer?.lng));
+  const [addr, setAddr] = useState(init0.addr);
+  const [coords, setCoords] = useState(existingRestaurant ? `${existingRestaurant.lat}, ${existingRestaurant.lng}` : init0.loc);
   const [pct, setPct] = useState(existingRestaurant?.commissionPct != null ? String(existingRestaurant.commissionPct) : "");
   const [locating, setLocating] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -46,10 +47,13 @@ export default function PartnerForm() {
   };
 
   const save = async () => {
-    if (!name.trim() || !phone.trim() || !address.trim()) return notify("ناقص", "عبّ الاسم والهاتف والعنوان.");
-    if (coords.trim() && !parsed) return notify("الموقع", "ما فهمنا الإحداثيات. الصق رابط خرائط Google أو اكتبها بالشكل 29.33, 48.07");
+    if (!name.trim() || !phone.trim()) return notify("ناقص", "عبّ الاسم والهاتف.");
+    if (isRestaurant && !address.trim()) return notify("ناقص", "اكتب عنوان المطعم.");
+    const addrErr = isRestaurant ? null : addressError(addr, coords);
+    if (addrErr) return notify("العنوان ناقص", addrErr);
+    if (isRestaurant && coords.trim() && !parsed) return notify("الموقع", "ما فهمنا الإحداثيات. الصق رابط خرائط Google أو اكتبها بالشكل 29.33, 48.07");
     setSaving(true);
-    const base = { name: name.trim(), phone: phone.trim(), address: address.trim() };
+    const base = { name: name.trim(), phone: phone.trim(), address: isRestaurant ? address.trim() : finalAddress(addr, coords) };
     let ok = true;
     if (isRestaurant) {
       // إذا ما انكتبت الإحداثيات نحط موقع وسط مدينة الكويت
@@ -77,11 +81,25 @@ export default function PartnerForm() {
         {duplicate && (
           <Text style={{ color: colors.warning, marginTop: -8, marginBottom: 12, textAlign: "left" }}>⚠️ الرقم مسجّل باسم «{duplicate.name}»</Text>
         )}
-        <Field label="العنوان" value={address} onChangeText={setAddress} placeholder="المنطقة، القطعة، الشارع، المبنى" />
+        {isRestaurant ? (
+          <Field label="العنوان" value={address} onChangeText={setAddress} placeholder="المنطقة، القطعة، الشارع، المبنى" />
+        ) : (
+          <>
+            <Title>العنوان</Title>
+            <AddressForm value={addr} onChange={setAddr} loc={coords} onLoc={setCoords} />
+            <Button
+              label={locating ? "جاري تحديد الموقع..." : "استخدم موقعي الحالي (لو أنت عند العميل)"}
+              icon="locate-outline"
+              variant="outline"
+              onPress={locateMe}
+              disabled={locating}
+            />
+          </>
+        )}
         {isRestaurant && (
           <Field label={`عمولة الشركة من طلبات المطعم % (فاضي = ${company.restaurantCommissionPct}%)`} value={pct} onChangeText={setPct} keyboardType="decimal-pad" />
         )}
-        {(
+        {isRestaurant && (
           <>
             <Field
               label={isRestaurant ? "موقع المطعم على الخريطة" : "موقع العميل (اختياري)"}

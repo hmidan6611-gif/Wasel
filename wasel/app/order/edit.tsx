@@ -1,12 +1,13 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
+import { AddressForm, addressError, finalAddress, initAddress } from "../../src/components/AddressForm";
 import { Button, Empty, Field, PickList, s, Segmented, Title } from "../../src/components/ui";
 import { formatMoney } from "../../src/theme";
 import type { PaymentMethod } from "../../src/types";
 import { notify } from "../../src/confirm";
 import { useStore } from "../../src/store";
-import { parseAmount } from "../../src/utils";
+import { parseAmount, parseLatLng } from "../../src/utils";
 
 export default function EditOrder() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -17,7 +18,9 @@ export default function EditOrder() {
   const [items, setItems] = useState(order?.items ?? "");
   const [amount, setAmount] = useState(order ? String(order.amount) : "");
   const [fee, setFee] = useState(order ? String(order.deliveryFee) : "");
-  const [address, setAddress] = useState(order?.address ?? "");
+  const [init0] = useState(() => initAddress(order?.address, order?.lat, order?.lng));
+  const [addr, setAddr] = useState(init0.addr);
+  const [loc, setLoc] = useState(init0.loc);
   const [notes, setNotes] = useState(order?.notes ?? "");
   const [payment, setPayment] = useState<PaymentMethod>(order?.paymentMethod ?? "cash");
   const [saving, setSaving] = useState(false);
@@ -27,14 +30,18 @@ export default function EditOrder() {
   const save = async () => {
     if (!items.trim()) return notify("ناقص", "اكتب محتوى الطلب.");
     if (!(parseAmount(amount) > 0)) return notify("ناقص", "اكتب قيمة الطلب.");
-    if (!address.trim()) return notify("ناقص", "اكتب عنوان التوصيل.");
+    const addrErr = addressError(addr, loc);
+    if (addrErr) return notify("العنوان ناقص", addrErr);
+    const point = parseLatLng(loc);
     setSaving(true);
     const ok = await editOrder(order.id, {
       restaurantId,
       items: items.trim(),
       amount: parseAmount(amount),
       deliveryFee: parseAmount(fee),
-      address: address.trim(),
+      address: finalAddress(addr, loc),
+      lat: point?.lat,
+      lng: point?.lng,
       notes: notes.trim(),
       ...(order.status !== "delivered" ? { paymentMethod: payment } : {}),
     });
@@ -54,7 +61,8 @@ export default function EditOrder() {
           placeholder="ابحث عن مطعم"
         />
         <View style={{ height: 16 }} />
-        <Field label="عنوان التوصيل" value={address} onChangeText={setAddress} />
+        <Title>عنوان التوصيل</Title>
+        <AddressForm value={addr} onChange={setAddr} loc={loc} onLoc={setLoc} />
         <Field label="محتوى الطلب" value={items} onChangeText={setItems} multiline />
         <View style={{ flexDirection: "row", gap: 10 }}>
           <View style={{ flex: 1 }}>

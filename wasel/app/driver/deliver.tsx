@@ -5,6 +5,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Image, Platform, ScrollView, Text, TextInput, View } from "react-native";
 import { SignaturePad } from "../../src/components/SignaturePad";
+import { AddressView } from "../../src/components/AddressView";
 import { Badge, Button, Card, Empty, Field, Muted, Row, s, Title } from "../../src/components/ui";
 import { notify } from "../../src/confirm";
 import { t } from "../../src/i18n";
@@ -104,8 +105,10 @@ export default function DeliverScreen() {
           <Text style={s.bold}>{customer?.name ?? t("customer")}</Text>
           <Text style={[s.bold, { color: colors.primary }]}>{formatMoney(order.amount + order.deliveryFee)}</Text>
         </Row>
-        <Muted style={{ marginTop: 4 }}>{order.address}</Muted>
-        <Muted>{order.items}</Muted>
+        <View style={{ marginTop: 6 }}>
+          <AddressView address={order.address} />
+        </View>
+        <Muted style={{ marginTop: 6 }}>{order.items}</Muted>
       </Card>
 
       {order.paymentMethod === "cash" ? (

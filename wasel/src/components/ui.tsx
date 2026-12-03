@@ -167,20 +167,23 @@ export function PickList<T extends string>({
   onChange,
   placeholder = "بحث...",
   max = 6,
+  collapse = false,
 }: {
   options: { value: T; label: string; sub?: string; search?: string }[];
   value: T;
   onChange: (v: T) => void;
   placeholder?: string;
   max?: number;
+  /** لما فيه اختيار وما فيه بحث: نخفي باقي الخيارات */
+  collapse?: boolean;
 }) {
   const [q, setQ] = React.useState("");
   const query = q.trim().toLowerCase();
   const selected = options.find((o) => o.value === value);
   const matches = options.filter((o) => !query || `${o.label} ${o.sub ?? ""} ${o.search ?? ""}`.toLowerCase().includes(query));
   const others = matches.filter((o) => o.value !== value);
-  const shown = others.slice(0, max);
-  const hidden = others.length - shown.length;
+  const shown = collapse && selected && !query ? [] : others.slice(0, max);
+  const hidden = collapse && selected && !query ? 0 : others.length - shown.length;
   return (
     <View>
       {selected && (

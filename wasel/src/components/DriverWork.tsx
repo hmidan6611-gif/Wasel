@@ -4,13 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import { Linking, Text, View } from "react-native";
 import { useCash } from "../cash";
 import { notify } from "../confirm";
-import { t } from "../i18n";
+import { getLang, t } from "../i18n";
+import { navigationUrl } from "../kuwait";
 import { bestRoute } from "../insights";
 import { setupNotifications } from "../notifications";
 import { useStore } from "../store";
 import { colors, driverStatusLabel, formatMoney, timeAgo } from "../theme";
 import type { DriverStatus, Order } from "../types";
 import { formatDuration, formatKm, minutesSince } from "../utils";
+import { AddressView, addressLine } from "./AddressView";
 import { OrderCard } from "./OrderCard";
 import { Badge, Button, Card, Muted, ReasonModal, Row, s, Segmented, Title } from "./ui";
 
@@ -144,7 +146,7 @@ export function DriverWork({ driverId }: { driverId: string }) {
               <Badge label={t("ago", { x: formatDuration(minutesSince(o.assignedAt ?? o.createdAt)) })} color={colors.purple} />
             </Row>
             <Muted style={{ marginTop: 4 }}>{t("from_x", { x: `${r?.name ?? "-"} — ${r?.address ?? ""}` })}</Muted>
-            <Muted>{t("to_x", { x: o.address })}</Muted>
+            <Muted>{t("to_x", { x: addressLine(o.address, getLang()) })}</Muted>
             <Muted>
               {t("fee_x", { x: formatMoney(o.deliveryFee) })} · {o.paymentMethod === "cash" ? t("collect_x", { x: formatMoney(o.amount + o.deliveryFee) }) : t("paid_short")}
             </Muted>
@@ -179,15 +181,19 @@ export function DriverWork({ driverId }: { driverId: string }) {
       {working.map((o) => {
         const r = restaurants.find((x) => x.id === o.restaurantId);
         const c = customers.find((x) => x.id === o.customerId);
-        const dest = o.lat != null && o.lng != null ? `${o.lat},${o.lng}` : c?.lat != null ? `${c.lat},${c.lng}` : encodeURIComponent(o.address);
         const navUrl =
           o.status === "assigned" && r
             ? `https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}&travelmode=driving`
-            : `https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=driving`;
+            : navigationUrl(o.address, o.lat != null ? o : c);
         const callPhone = o.status === "assigned" ? r?.phone : c?.phone;
         return (
           <View key={o.id}>
             <OrderCard order={o} />
+            {o.status === "picked" && (
+              <Card style={{ marginTop: -4 }}>
+                <AddressView address={o.address} />
+              </Card>
+            )}
             <Row style={{ marginTop: -4, marginBottom: 8 }}>
               <Button
                 label={o.status === "assigned" ? t("route_restaurant") : t("route_customer")}

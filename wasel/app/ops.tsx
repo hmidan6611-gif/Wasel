@@ -207,7 +207,7 @@ function MiniOrder({ o, risk, driverName, place, customer }: { o: Order; risk?: 
         <Text style={[s.muted, risk ? { color: levelColor[risk], fontWeight: "700" } : null]}>{formatDuration(minutesSince(o.createdAt))}</Text>
       </Row>
       <Text style={s.muted} numberOfLines={1}>
-        {place ?? "-"} ← {customer ?? o.address}
+        {place ?? "-"} ← {customer ?? o.address.replace(/\s*🔗\s*\S+/g, "")}
       </Text>
       <Text style={[s.muted, { color: driverName ? colors.text : colors.danger }]} numberOfLines={1}>
         🛵 {driverName ?? "بدون سائق"}

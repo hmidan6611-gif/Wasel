@@ -7,7 +7,9 @@ import { usePermissions } from "../../src/auth";
 import { SignatureView } from "../../src/components/SignaturePad";
 import { complaintCategory, eventLabel, predictDelay } from "../../src/insights";
 import type { DeliveryProof } from "../../src/types";
+import { AddressView } from "../../src/components/AddressView";
 import { Badge, Button, Card, Divider, Empty, IconButton, Muted, ReasonModal, Row, s, Stars, Title } from "../../src/components/ui";
+import { navigationUrl } from "../../src/kuwait";
 import { confirm, notify } from "../../src/confirm";
 import { inArabic, t } from "../../src/i18n";
 import { useStore } from "../../src/store";
@@ -258,10 +260,10 @@ export default function OrderDetails() {
         icon="person-outline"
         title={t("customer")}
         name={customer?.name}
-        sub={order.address}
+        extra={<AddressView address={order.address} />}
         phone={customer?.phone}
         whatsapp
-        mapUrl={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(order.address)}`}
+        mapUrl={navigationUrl(order.address, order.lat != null ? order : customer)}
         onPress={customer ? () => router.push({ pathname: "/partner/[id]", params: { id: customer.id, type: "customer" } }) : undefined}
       />
 
@@ -394,6 +396,7 @@ function Contact({
   whatsapp,
   mapUrl,
   onPress,
+  extra,
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   title: string;
@@ -403,6 +406,7 @@ function Contact({
   whatsapp?: boolean;
   mapUrl?: string;
   onPress?: () => void;
+  extra?: React.ReactNode;
 }) {
   return (
     <Card onPress={onPress}>
@@ -423,6 +427,7 @@ function Contact({
           {phone && <IconButton icon="call" onPress={() => Linking.openURL(`tel:${phone}`)} label={t("call")} />}
         </Row>
       </Row>
+      {extra ? <View style={{ marginTop: 10 }}>{extra}</View> : null}
     </Card>
   );
 }
