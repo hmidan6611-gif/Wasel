@@ -53,11 +53,6 @@ language sql stable security definer set search_path to 'public' as $$
   select role from public.staff where user_id = auth.uid() and approved;
 $$;
 
-create or replace function public.my_driver_id() returns uuid
-language sql stable security definer set search_path to 'public' as $$
-  select d.id from public.drivers d where d.user_id = auth.uid() and d.company_id = public.my_company();
-$$;
-
 create or replace function public.is_staff() returns boolean
 language sql stable security definer set search_path to 'public' as $$
   select exists (select 1 from public.staff s join public.companies c on c.id = s.company_id
@@ -94,6 +89,12 @@ alter table public.orders
   add column picked_at timestamptz,
   add column cancelled_at timestamptz,
   add column cancel_reason text;
+
+-- (بعد إضافة company_id للسائقين)
+create or replace function public.my_driver_id() returns uuid
+language sql stable security definer set search_path to 'public' as $$
+  select d.id from public.drivers d where d.user_id = auth.uid() and d.company_id = public.my_company();
+$$;
 
 create index on public.orders (company_id, created_at desc);
 create index on public.orders (driver_id) where status in ('assigned','picked');
