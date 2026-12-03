@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Modal, Pressable, Text, View } from "react-native";
 import { t } from "../i18n";
-import { colors, formatDate, formatMoney } from "../theme";
+import { colors, F, formatDate, formatMoney } from "../theme";
 import type { CashBalance, CashSettlement } from "../types";
 import { formatDuration, minutesSince, parseAmount } from "../utils";
 import { Badge, Button, Card, Field, Muted, Row, s } from "./ui";
@@ -70,7 +70,7 @@ export function CashSummary({ balance, limit, onSettle }: { balance?: CashBalanc
         <Text style={s.bold}>{t("cs_title")}</Text>
         {over && <Badge label={t("over_limit")} color={colors.danger} />}
       </Row>
-      <Text style={{ fontSize: 28, fontWeight: "800", color, marginVertical: 6, textAlign: "left" }}>{formatMoney(Math.max(0, due))}</Text>
+      <Text style={{ fontSize: 28, fontFamily: F.bold, color, marginVertical: 6, textAlign: "left" }}>{formatMoney(Math.max(0, due))}</Text>
       {due < -0.0005 && <Muted>{t("driver_credit", { x: formatMoney(-due) })}</Muted>}
       {balance && (
         <>

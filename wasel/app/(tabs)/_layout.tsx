@@ -3,14 +3,18 @@ import { Link, Tabs } from "expo-router";
 import { Pressable, View } from "react-native";
 import { usePermissions } from "../../src/auth";
 import { t } from "../../src/i18n";
-import { colors } from "../../src/theme";
+import { colors, F } from "../../src/theme";
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
 const tab = (title: string, icon: IconName, hidden = false) => ({
   title,
   href: hidden ? null : undefined,
-  tabBarIcon: ({ color, size }: { color: string; size: number }) => <Ionicons name={icon} size={size} color={color} />,
+  tabBarIcon: ({ color, focused }: { color: string; focused: boolean }) => (
+    <View style={{ backgroundColor: focused ? colors.primaryLight : "transparent", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 1 }}>
+      <Ionicons name={focused ? (icon.replace("-outline", "") as IconName) : icon} size={20} color={color} />
+    </View>
+  ),
 });
 
 function HeaderLink({ href, icon }: { href: "/settings" | "/ops" | "/assistant"; icon: IconName }) {
@@ -30,11 +34,13 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerStyle: { backgroundColor: colors.primary },
+        headerShadowVisible: false,
         headerTintColor: "#fff",
-        headerTitleStyle: { fontWeight: "700" },
+        headerTitleStyle: { fontFamily: F.bold },
         tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.muted,
-        tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
+        tabBarInactiveTintColor: "#9AA8AA",
+        tabBarStyle: { backgroundColor: "#fff", borderTopColor: colors.border },
+        tabBarLabelStyle: { fontSize: 11, fontFamily: F.semibold },
         headerRight: () => (
           <View style={{ flexDirection: "row", paddingHorizontal: 4 }}>
             {!isDriver && <HeaderLink href="/ops" icon="pulse-outline" />}
@@ -44,7 +50,7 @@ export default function TabsLayout() {
         ),
       }}
     >
-      <Tabs.Screen name="index" options={{ ...tab("الرئيسية", "home-outline", m), headerTitle: "واصل — إدارة التوصيل" }} />
+      <Tabs.Screen name="index" options={{ ...tab("الرئيسية", "home-outline", m), headerTitle: "واصل" }} />
       <Tabs.Screen name="orders" options={tab("الطلبات", "receipt-outline", m)} />
       <Tabs.Screen name="drivers" options={tab("السائقين", "bicycle-outline", m)} />
       <Tabs.Screen name="partners" options={{ ...tab("العملاء", "people-outline", m), headerTitle: "العملاء والمطاعم" }} />

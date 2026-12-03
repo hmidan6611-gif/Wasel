@@ -6,9 +6,9 @@ import { useCash } from "../../src/cash";
 import { atRiskOrders, companyHealth, managementInsights } from "../../src/insights";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { OrderCard } from "../../src/components/OrderCard";
-import { Button, Card, Empty, Loading, Muted, OfflineBanner, Row, s, StatCard, Title } from "../../src/components/ui";
+import { Button, Card, Empty, HeroCard, Loading, Muted, OfflineBanner, Row, s, StatCard, Title } from "../../src/components/ui";
 import { isActive, useStore } from "../../src/store";
-import { colors, formatMoney, startOfDay } from "../../src/theme";
+import { colors, F, formatMoney, startOfDay } from "../../src/theme";
 import { formatDuration, formatKm, isLate, minutesSince, rankDrivers } from "../../src/utils";
 
 export default function Dashboard() {
@@ -88,20 +88,32 @@ export default function Dashboard() {
         </Card>
       )}
 
+      <HeroCard>
+        <Row>
+          <Text style={{ color: "#fff", fontFamily: F.semibold, fontSize: 15, opacity: 0.9 }}>{greeting()} 👋</Text>
+          <View style={{ backgroundColor: "#ffffff22", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 }}>
+            <Text style={{ color: "#fff", fontFamily: F.medium, fontSize: 12 }}>{todayLabel()}</Text>
+          </View>
+        </Row>
+        <Text style={{ color: "#D7EFEC", fontFamily: F.regular, fontSize: 13, marginTop: 14, textAlign: "left" }}>إيرادات اليوم (الطلبات المسلّمة)</Text>
+        <Text style={{ color: "#fff", fontSize: 34, fontFamily: F.bold, marginTop: 2, textAlign: "left" }}>{formatMoney(revenue)}</Text>
+        <View style={{ flexDirection: "row", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+          <View style={heroPill}>
+            <Text style={heroPillText}>🚚 رسوم توصيل {formatMoney(fees)}</Text>
+          </View>
+          {avgTime ? (
+            <View style={heroPill}>
+              <Text style={heroPillText}>⏱ متوسط {formatDuration(avgTime)}</Text>
+            </View>
+          ) : null}
+        </View>
+      </HeroCard>
+
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
         <StatCard label={`طلبات اليوم${diff ? ` (${diff > 0 ? "+" : ""}${diff} عن أمس)` : ""}`} value={todays.length} icon="receipt-outline" />
         <StatCard label="طلبات نشطة" value={active.length} icon="time-outline" color={colors.warning} />
         <StatCard label="تم تسليمها اليوم" value={delivered.length} icon="checkmark-done-outline" color={colors.success} />
         <StatCard label={`سائقين متاحين (${online_} متصل)`} value={`${available}/${drivers.length}`} icon="bicycle-outline" color={colors.purple} />
-      </View>
-
-      <View style={[s.card, { backgroundColor: colors.primary, borderColor: colors.primary }]}>
-        <Text style={[s.muted, { color: "#CFFAFE" }]}>إيرادات اليوم (الطلبات المسلّمة)</Text>
-        <Text style={{ color: "#fff", fontSize: 28, fontWeight: "800", marginTop: 4, textAlign: "left" }}>{formatMoney(revenue)}</Text>
-        <Text style={{ color: "#CFFAFE", marginTop: 4, textAlign: "left" }}>
-          منها رسوم توصيل {formatMoney(fees)}
-          {avgTime ? ` · متوسط التوصيل ${formatDuration(avgTime)}` : ""}
-        </Text>
       </View>
 
       {pro && (
@@ -210,4 +222,18 @@ export default function Dashboard() {
       {recent.length === 0 ? <Empty text="ما فيه طلبات للحين" /> : recent.map((o) => <OrderCard key={o.id} order={o} />)}
     </ScrollView>
   );
+}
+
+const heroPill = { backgroundColor: "#ffffff1F", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 };
+const heroPillText = { color: "#fff", fontFamily: F.medium, fontSize: 12 };
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? "صباح الخير" : "مساء الخير";
+}
+
+function todayLabel() {
+  const days = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  const d = new Date();
+  return `${days[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}`;
 }

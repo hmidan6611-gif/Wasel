@@ -1,3 +1,4 @@
+import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold, useFonts } from "@expo-google-fonts/ibm-plex-sans-arabic";
 import { Stack, useGlobalSearchParams, usePathname } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
@@ -11,7 +12,7 @@ import { TrackOrder } from "../src/components/TrackOrder";
 import { Button, Loading } from "../src/components/ui";
 import { DataProvider } from "../src/store";
 import { supabase } from "../src/supabase";
-import { colors } from "../src/theme";
+import { colors, F } from "../src/theme";
 
 // تفعيل اتجاه اليمين لليسار (قد يحتاج إعادة تشغيل التطبيق أول مرة)
 if (!I18nManager.isRTL) {
@@ -25,8 +26,9 @@ if (Platform.OS === "web" && typeof document !== "undefined") {
 
 const header = {
   headerStyle: { backgroundColor: colors.primary },
+  headerShadowVisible: false,
   headerTintColor: "#fff",
-  headerTitleStyle: { fontWeight: "700" as const },
+  headerTitleStyle: { fontFamily: F.bold },
   contentStyle: { backgroundColor: colors.bg },
 };
 
@@ -109,6 +111,8 @@ function Gate() {
 }
 
 export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({ IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold });
+  if (!fontsLoaded && !fontError) return <View style={{ flex: 1, backgroundColor: colors.primary }} />;
   return (
     <SafeAreaProvider>
       <StatusBar style="light" />

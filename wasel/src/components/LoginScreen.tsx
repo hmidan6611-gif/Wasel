@@ -5,17 +5,33 @@ import { notify } from "../confirm";
 import { t } from "../i18n";
 import { LanguagePicker } from "./LanguagePicker";
 import { supabase } from "../supabase";
-import { colors } from "../theme";
+import { colors, F } from "../theme";
+import { Logo } from "./Logo";
 import { Button, Field, Muted, s, Segmented } from "./ui";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
+import { StyleSheet } from "react-native";
 
 function Shell({ children, subtitle = t("app_tagline") }: { children: React.ReactNode; subtitle?: string }) {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.primary }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <View style={[StyleSheet.absoluteFill, { overflow: "hidden" }]} pointerEvents="none">
+        <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
+          <Defs>
+            <LinearGradient id="bg" x1="0" y1="0" x2="0.6" y2="1">
+              <Stop offset="0" stopColor="#13807F" />
+              <Stop offset="1" stopColor="#08393C" />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100%" height="100%" fill="url(#bg)" />
+        </Svg>
+        <View style={{ position: "absolute", width: 320, height: 320, borderRadius: 160, backgroundColor: "#fff", opacity: 0.05, top: -120, left: -100 }} />
+        <View style={{ position: "absolute", width: 220, height: 220, borderRadius: 110, backgroundColor: colors.accent, opacity: 0.1, bottom: -70, right: -60 }} />
+      </View>
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: 24, maxWidth: 520, width: "100%", alignSelf: "center" }} keyboardShouldPersistTaps="handled">
         <View style={{ alignItems: "center", marginBottom: 28 }}>
-          <Text style={{ fontSize: 56 }}>📍</Text>
-          <Text style={{ color: "#fff", fontSize: 30, fontWeight: "800", marginTop: 6 }}>واصل</Text>
-          <Text style={{ color: colors.primaryLight, fontSize: 15 }}>{subtitle}</Text>
+          <Logo />
+          <Text style={{ color: "#fff", fontSize: 34, fontFamily: F.bold, marginTop: 10 }}>واصل</Text>
+          <Text style={{ color: colors.primaryLight, fontSize: 15, fontFamily: F.regular }}>{subtitle}</Text>
         </View>
         <View style={{ marginBottom: 18 }}>
           <LanguagePicker dark />

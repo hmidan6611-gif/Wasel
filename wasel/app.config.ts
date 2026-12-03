@@ -6,15 +6,15 @@ const bundleId = "com.wasel.delivery";
 const config: ExpoConfig = {
   name: "واصل — إدارة التوصيل",
   slug: "wasel-delivery",
-  version: "3.2.0",
+  version: "3.3.0",
   orientation: "portrait",
   icon: "./assets/images/icon.png",
   scheme: "wasel",
   userInterfaceStyle: "light",
   splash: {
-    image: "./assets/images/icon.png",
+    image: "./assets/images/adaptive-icon.png",
     resizeMode: "contain",
-    backgroundColor: "#0E7490",
+    backgroundColor: "#0F6B6E",
   },
   extra: {
     // دعم الكتابة من اليمين لليسار
@@ -38,8 +38,8 @@ const config: ExpoConfig = {
   android: {
     package: bundleId,
     adaptiveIcon: {
-      foregroundImage: "./assets/images/icon.png",
-      backgroundColor: "#0E7490",
+      foregroundImage: "./assets/images/adaptive-icon.png",
+      backgroundColor: "#0F6B6E",
     },
     permissions: ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "CAMERA"],
     config: {

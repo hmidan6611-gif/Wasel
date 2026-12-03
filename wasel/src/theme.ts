@@ -1,20 +1,44 @@
+import { Platform } from "react-native";
 import { labels, t } from "./i18n";
 import type { DriverStatus, OrderStatus } from "./types";
 
 export const colors = {
-  primary: "#0E7490",
-  primaryDark: "#155E75",
-  primaryLight: "#CFFAFE",
-  bg: "#F4F7F9",
+  primary: "#0F6B6E", // فيروزي غامق (هوية واصل)
+  primaryDark: "#0A4A4D",
+  primaryLight: "#D7EFEC",
+  accent: "#E2A03F", // رملي ذهبي
+  accentLight: "#FBEBD3",
+  bg: "#F6F4EF", // خلفية دافئة
   card: "#FFFFFF",
-  text: "#0F172A",
-  muted: "#64748B",
-  border: "#E2E8F0",
-  danger: "#DC2626",
-  success: "#16A34A",
-  warning: "#D97706",
-  info: "#2563EB",
-  purple: "#7C3AED",
+  text: "#122326",
+  muted: "#6B7B7E",
+  border: "#E8E3D9",
+  danger: "#D64545",
+  success: "#1E9E62",
+  warning: "#D9861C",
+  info: "#2F6FDB",
+  purple: "#7A4FD6",
+};
+
+/** خط IBM Plex Sans Arabic (يتحمّل في app/_layout.tsx) */
+export const F = {
+  regular: "IBMPlexSansArabic_400Regular",
+  medium: "IBMPlexSansArabic_500Medium",
+  semibold: "IBMPlexSansArabic_600SemiBold",
+  bold: "IBMPlexSansArabic_700Bold",
+};
+
+/** بداية السطر (اليمين): على الجوال RN يقلب start تلقائياً، وعلى الويب نحدد right صراحة */
+export const startEdge = (v: number) => (Platform.OS === "web" ? { right: v } : { start: v });
+export const paddingStartEdge = (v: number) => (Platform.OS === "web" ? { paddingRight: v } : { paddingStart: v });
+
+/** ظل ناعم للبطاقات */
+export const shadow = {
+  shadowColor: "#0A3A3C",
+  shadowOpacity: 0.07,
+  shadowRadius: 12,
+  shadowOffset: { width: 0, height: 4 },
+  elevation: 2,
 };
 
 export const orderStatusLabel: Record<OrderStatus, string> = labels({

@@ -7,7 +7,7 @@ import { cycleLabel, daysLeft, planFeatures, planLabel, type Prices, stateLabel,
 import { Badge, Button, Card, Muted, Row, s, Segmented, Title } from "../src/components/ui";
 import { notify } from "../src/confirm";
 import { supabase } from "../src/supabase";
-import { colors, formatDate, formatMoney } from "../src/theme";
+import { colors, F, formatDate, formatMoney } from "../src/theme";
 import type { BillingCycle, Invoice, Plan } from "../src/types";
 
 const stateColor = { trialing: colors.info, active: colors.success, grace: colors.warning, expired: colors.danger };
@@ -195,7 +195,7 @@ export default function Billing() {
               </Title>
               {current && <Badge label="باقتك" color={colors.success} />}
             </Row>
-            <Text style={{ fontSize: 22, fontWeight: "800", color: colors.primary, marginVertical: 6, textAlign: "right" }}>
+            <Text style={{ fontSize: 22, fontFamily: F.bold, color: colors.primary, marginVertical: 6, textAlign: "right" }}>
               {p != null ? `${formatMoney(p)} / ${cycle === "monthly" ? "شهر" : "سنة"}` : "سعر خاص"}
             </Text>
             <Muted style={{ marginBottom: 6 }}>

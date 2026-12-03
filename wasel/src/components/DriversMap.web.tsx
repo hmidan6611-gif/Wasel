@@ -8,7 +8,7 @@ import type { Driver, Restaurant } from "../types";
 export function DriversMap({ drivers, restaurants, height = 280 }: { drivers: Driver[]; restaurants: Restaurant[]; height?: number }) {
   const html = useMemo(() => {
     const markers: MapMarker[] = [
-      ...restaurants.map((r) => ({ lat: r.lat, lng: r.lng, title: r.name, sub: "مطعم", color: "#0E7490", emoji: "🍽️" })),
+      ...restaurants.map((r) => ({ lat: r.lat, lng: r.lng, title: r.name, sub: "مطعم", color: "#0F6B6E", emoji: "🍽️" })),
       ...drivers
         .filter((d) => d.status !== "offline")
         .map((d) => ({

@@ -6,7 +6,7 @@ import { useAuth } from "../src/auth";
 import { Button, Card, Field, Muted, Row, s, Title } from "../src/components/ui";
 import { confirm, notify } from "../src/confirm";
 import { useStore } from "../src/store";
-import { colors } from "../src/theme";
+import { colors, F } from "../src/theme";
 import { parseAmount } from "../src/utils";
 
 /** إعدادات الشركة: الصلاحيات، إثبات التسليم، التوزيع التلقائي، وقت التوصيل، العمولات */
@@ -62,7 +62,7 @@ export default function CompanySettings() {
 
       <Card style={{ backgroundColor: colors.primaryLight, borderColor: colors.primaryLight }}>
         <Muted>رمز الدعوة للموظفين والسائقين</Muted>
-        <Text style={{ fontSize: 32, fontWeight: "800", letterSpacing: 4, color: colors.primaryDark, textAlign: "left" }}>{company.inviteCode}</Text>
+        <Text style={{ fontSize: 32, fontFamily: F.bold, letterSpacing: 4, color: colors.primaryDark, textAlign: "left" }}>{company.inviteCode}</Text>
         <Row style={{ marginTop: 8 }}>
           <Button label="مشاركة" icon="share-social-outline" onPress={() => Share.share({ message: invite })} style={{ flex: 1 }} />
           <Button

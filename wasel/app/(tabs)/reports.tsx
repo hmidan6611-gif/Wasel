@@ -3,7 +3,7 @@ import { Platform, ScrollView, Share, Text, View } from "react-native";
 import { Button, Card, Divider, Loading, Muted, Row, s, Segmented, StatCard, Title } from "../../src/components/ui";
 import { ProGate } from "../../src/components/ProGate";
 import { useStore } from "../../src/store";
-import { colors, formatDate, formatMoney, orderStatusLabel, startOfDay } from "../../src/theme";
+import { colors, F, formatDate, formatMoney, orderStatusLabel, startOfDay } from "../../src/theme";
 import type { Order } from "../../src/types";
 import { formatDuration, toCsv } from "../../src/utils";
 import { earnings } from "../../src/insights";
@@ -24,7 +24,7 @@ function Change({ now, before }: { now: number; before: number }) {
   if (!before) return null;
   const pct = Math.round(((now - before) / before) * 100);
   if (!pct) return null;
-  return <Text style={{ color: pct > 0 ? colors.success : colors.danger, fontSize: 12, fontWeight: "700" }}>{pct > 0 ? `▲ ${pct}%` : `▼ ${-pct}%`}</Text>;
+  return <Text style={{ color: pct > 0 ? colors.success : colors.danger, fontSize: 12, fontFamily: F.bold }}>{pct > 0 ? `▲ ${pct}%` : `▼ ${-pct}%`}</Text>;
 }
 
 export default function Reports() {

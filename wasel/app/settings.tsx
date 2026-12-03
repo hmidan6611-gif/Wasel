@@ -207,7 +207,7 @@ export default function Settings() {
         }
       />
 
-      <Muted style={{ marginTop: 24 }}>{session?.user.email} · واصل — {t("app_tagline")} 3.2.0</Muted>
+      <Muted style={{ marginTop: 24 }}>{session?.user.email} · واصل — {t("app_tagline")} 3.3.0</Muted>
     </ScrollView>
   );
 }

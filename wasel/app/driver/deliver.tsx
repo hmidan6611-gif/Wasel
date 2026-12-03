@@ -10,7 +10,7 @@ import { Badge, Button, Card, Empty, Field, Muted, Row, s, Title } from "../../s
 import { notify } from "../../src/confirm";
 import { t } from "../../src/i18n";
 import { useStore } from "../../src/store";
-import { colors, formatDate, formatMoney } from "../../src/theme";
+import { colors, F, formatDate, formatMoney } from "../../src/theme";
 import { digitsOnly, parseAmount } from "../../src/utils";
 
 /**
@@ -114,7 +114,7 @@ export default function DeliverScreen() {
       {order.paymentMethod === "cash" ? (
         <Card style={{ borderColor: colors.success, borderWidth: 1.5, backgroundColor: "#F0FDF4" }}>
           <Title style={{ marginBottom: 4 }}>{t("collect_from_customer")}</Title>
-          <Text style={{ fontSize: 30, fontWeight: "800", color: colors.success, textAlign: "center", marginVertical: 6 }}>
+          <Text style={{ fontSize: 30, fontFamily: F.bold, color: colors.success, textAlign: "center", marginVertical: 6 }}>
             {formatMoney(order.amount + order.deliveryFee)}
           </Text>
           <Muted style={{ textAlign: "center", marginBottom: 8 }}>
@@ -150,7 +150,7 @@ export default function DeliverScreen() {
           maxLength={4}
           placeholder="● ● ● ●"
           placeholderTextColor="#94A3B8"
-          style={[s.input, { fontSize: 30, letterSpacing: 14, textAlign: "center", fontWeight: "800" }]}
+          style={[s.input, { fontSize: 30, letterSpacing: 14, textAlign: "center", fontFamily: F.bold }]}
         />
       </Card>
 

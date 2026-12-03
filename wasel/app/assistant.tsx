@@ -5,7 +5,7 @@ import { ProGate } from "../src/components/ProGate";
 import { Button, Card, s, Title } from "../src/components/ui";
 import { askAssistant, managementInsights } from "../src/insights";
 import { useStore } from "../src/store";
-import { colors } from "../src/theme";
+import { colors, F } from "../src/theme";
 
 const suggestions = ["شنو وضع الشركة؟", "الطلبات المتأخرة", "أرباح الشهر", "أفضل سائق هالأسبوع", "مين أنسب سائق الحين؟", "الشكاوى", "الإلغاءات اليوم", "المخالفات", "كم طلب اليوم؟"];
 
@@ -48,7 +48,7 @@ function Assistant() {
               </Text>
               {i.action && (
                 <Pressable onPress={() => router.push(i.action!.href as never)}>
-                  <Text style={{ color: colors.primary, fontWeight: "700", textAlign: "left", marginTop: 2 }}>{i.action.label} ←</Text>
+                  <Text style={{ color: colors.primary, fontFamily: F.bold, textAlign: "left", marginTop: 2 }}>{i.action.label} ←</Text>
                 </Pressable>
               )}
             </View>

@@ -13,7 +13,7 @@ import { navigationUrl } from "../../src/kuwait";
 import { confirm, notify } from "../../src/confirm";
 import { inArabic, t } from "../../src/i18n";
 import { useStore } from "../../src/store";
-import { colors, driverStatusColor, driverStatusLabel, formatDate, formatMoney, formatTime, orderStatusColor, orderStatusLabel } from "../../src/theme";
+import { colors, driverStatusColor, driverStatusLabel, F, formatDate, formatMoney, formatTime, orderStatusColor, orderStatusLabel } from "../../src/theme";
 import type { OrderStatus } from "../../src/types";
 import { etaMinutes, formatDuration, formatKm, isLate, minutesSince, rankDrivers, trackingLink, whatsappUrl } from "../../src/utils";
 
@@ -160,7 +160,7 @@ export default function OrderDetails() {
               <Muted>يعطيه العميل للسائق عند الاستلام{company.requireOtp ? " (إلزامي)" : ""}</Muted>
             </View>
             {code ? (
-              <Text style={{ fontSize: 26, fontWeight: "800", letterSpacing: 6, color: colors.primary }}>{code}</Text>
+              <Text style={{ fontSize: 26, fontFamily: F.bold, letterSpacing: 6, color: colors.primary }}>{code}</Text>
             ) : (
               <Button label="إظهار" variant="outline" onPress={async () => setCode((await getDeliveryCode(order.id)) ?? "----")} style={{ paddingVertical: 8 }} />
             )}

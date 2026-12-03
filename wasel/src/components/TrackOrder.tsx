@@ -4,7 +4,7 @@ import { Button, Card, Muted, Row, s, Segmented, Stars, Title } from "../compone
 import { complaintCategory } from "../insights";
 import type { MapMarker } from "../leaflet";
 import { supabase } from "../supabase";
-import { colors, formatDate, formatMoney, formatTime, orderStatusColor, orderStatusLabel, timeAgo } from "../theme";
+import { colors, F, formatDate, formatMoney, formatTime, orderStatusColor, orderStatusLabel, timeAgo } from "../theme";
 import type { OrderStatus } from "../types";
 import { distanceKm, etaMinutes, whatsappUrl } from "../utils";
 import { MiniMap } from "./MiniMap";
@@ -148,7 +148,7 @@ export function TrackOrder({ token }: { token: string }) {
 
       <View style={{ alignItems: "center", marginVertical: 16 }}>
         <Text style={{ fontSize: 54 }}>{cancelled ? "❌" : steps[Math.max(idx, 0)].icon}</Text>
-        <Text style={{ fontSize: 22, fontWeight: "800", color: cancelled ? colors.danger : colors.text, marginTop: 8 }}>
+        <Text style={{ fontSize: 22, fontFamily: F.bold, color: cancelled ? colors.danger : colors.text, marginTop: 8 }}>
           {cancelled ? "تم إلغاء الطلب" : steps[Math.max(idx, 0)].label}
         </Text>
         {cancelled && data.cancel_reason ? <Muted style={{ marginTop: 4 }}>السبب: {data.cancel_reason}</Muted> : null}
@@ -158,7 +158,7 @@ export function TrackOrder({ token }: { token: string }) {
       {arrival && (
         <Card style={{ backgroundColor: colors.primary, borderColor: colors.primary, alignItems: "center" }}>
           <Text style={{ color: colors.primaryLight }}>الوصول المتوقع</Text>
-          <Text style={{ color: "#fff", fontSize: 30, fontWeight: "800" }}>{formatTime(arrival)}</Text>
+          <Text style={{ color: "#fff", fontSize: 30, fontFamily: F.bold }}>{formatTime(arrival)}</Text>
           <Text style={{ color: colors.primaryLight }}>خلال ~{minutes} دقيقة</Text>
         </Card>
       )}
@@ -166,7 +166,7 @@ export function TrackOrder({ token }: { token: string }) {
       {active && data.delivery_code && (
         <Card style={{ borderColor: colors.purple, borderWidth: 2, alignItems: "center" }}>
           <Text style={s.bold}>🔐 رمز التسليم</Text>
-          <Text style={{ fontSize: 40, fontWeight: "800", letterSpacing: 12, color: colors.purple, marginVertical: 4 }}>{data.delivery_code}</Text>
+          <Text style={{ fontSize: 40, fontFamily: F.bold, letterSpacing: 12, color: colors.purple, marginVertical: 4 }}>{data.delivery_code}</Text>
           <Muted style={{ textAlign: "center" }}>أعطه للسائق بس لما يسلّمك الطلب. لا تشاركه قبل.</Muted>
         </Card>
       )}
@@ -181,7 +181,7 @@ export function TrackOrder({ token }: { token: string }) {
             return (
               <View key={st.key} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 }}>
                 <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: done ? orderStatusColor[st.key] : colors.border, alignItems: "center", justifyContent: "center" }}>
-                  <Text style={{ color: "#fff", fontWeight: "800" }}>{done ? "✓" : i + 1}</Text>
+                  <Text style={{ color: "#fff", fontFamily: F.bold }}>{done ? "✓" : i + 1}</Text>
                 </View>
                 <Text style={[s.text, { flex: 1, fontWeight: i === idx ? "800" : "400", color: done ? colors.text : colors.muted }]}>{st.label}</Text>
                 {done && t ? <Muted>{formatTime(ms(t))}</Muted> : null}
@@ -257,7 +257,7 @@ export function TrackOrder({ token }: { token: string }) {
             <View key={i} style={{ paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderColor: colors.border }}>
               <Row>
                 <Text style={s.bold}>{complaintCategory[c.category] ?? c.category}</Text>
-                <Text style={{ color: c.status === "resolved" ? colors.success : colors.warning, fontWeight: "700" }}>
+                <Text style={{ color: c.status === "resolved" ? colors.success : colors.warning, fontFamily: F.bold }}>
                   {c.status === "resolved" ? "تم الحل" : c.status === "in_progress" ? "قيد المتابعة" : "استلمناها"}
                 </Text>
               </Row>
@@ -283,7 +283,7 @@ export function TrackOrder({ token }: { token: string }) {
                 <Text style={s.text}>
                   #{h.number} · {h.restaurant ?? ""}
                 </Text>
-                <Text style={{ color: orderStatusColor[h.status], fontWeight: "700" }}>{orderStatusLabel[h.status]}</Text>
+                <Text style={{ color: orderStatusColor[h.status], fontFamily: F.bold }}>{orderStatusLabel[h.status]}</Text>
               </Row>
               <Muted>
                 {formatDate(ms(h.created_at))} · {formatMoney(Number(h.total))}

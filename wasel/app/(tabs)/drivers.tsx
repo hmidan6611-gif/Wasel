@@ -4,7 +4,7 @@ import { Linking, RefreshControl, ScrollView, Text, View } from "react-native";
 import { DriversMap } from "../../src/components/DriversMap";
 import { Badge, Button, Card, Empty, IconButton, Loading, Muted, OfflineBanner, Row, s, Title } from "../../src/components/ui";
 import { useStore } from "../../src/store";
-import { colors, driverStatusColor, driverStatusLabel, startOfDay, timeAgo } from "../../src/theme";
+import { colors, driverStatusColor, driverStatusLabel, F, startOfDay, timeAgo } from "../../src/theme";
 import { STALE_LOCATION_MS } from "../../src/utils";
 
 export default function Drivers() {
@@ -69,7 +69,7 @@ export default function Drivers() {
             <Row style={{ marginTop: 8, justifyContent: "flex-start", gap: 14 }}>
               <Text style={s.text}>🛵 {activeCount} نشط</Text>
               <Text style={s.text}>✅ {doneToday} اليوم</Text>
-              {stale && <Text style={{ color: colors.warning, fontWeight: "600" }}>⚠️ الموقع قديم</Text>}
+              {stale && <Text style={{ color: colors.warning, fontFamily: F.semibold }}>⚠️ الموقع قديم</Text>}
             </Row>
           </Card>
         );

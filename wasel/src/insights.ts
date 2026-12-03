@@ -113,7 +113,7 @@ export function companyHealth(data: AppData, company: Company, days = 7): Health
   ];
   const score = recent.length ? Math.round(parts.reduce((a, p) => a + p.score * p.weight, 0)) : 0;
   const grade = !recent.length ? "ما فيه بيانات" : score >= 85 ? "ممتاز" : score >= 70 ? "جيد" : score >= 50 ? "يحتاج تحسين" : "حرج";
-  const color = !recent.length ? "#64748B" : score >= 85 ? "#16A34A" : score >= 70 ? "#0E7490" : score >= 50 ? "#D97706" : "#DC2626";
+  const color = !recent.length ? "#64748B" : score >= 85 ? "#16A34A" : score >= 70 ? "#0F6B6E" : score >= 50 ? "#D97706" : "#DC2626";
 
   const tips: string[] = [];
   if (onTime < 0.85 && delivered.length) tips.push(`${Math.round((1 - onTime) * 100)}% من الطلبات تأخرت عن ${company.slaMinutes} دقيقة. فعّل التوزيع التلقائي أو زد السائقين وقت الذروة.`);

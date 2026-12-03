@@ -7,7 +7,7 @@ import { Badge, Bar, Button, Card, Muted, Row, s, StatCard, Title } from "../src
 import { notify } from "../src/confirm";
 import { atRiskOrders, companyHealth, detectAnomalies } from "../src/insights";
 import { useStore } from "../src/store";
-import { colors, driverStatusColor, driverStatusLabel, orderStatusColor, orderStatusLabel, startOfDay } from "../src/theme";
+import { colors, driverStatusColor, driverStatusLabel, F, orderStatusColor, orderStatusLabel, startOfDay } from "../src/theme";
 import type { Order, OrderStatus } from "../src/types";
 import { formatDuration, minutesSince, rankDrivers } from "../src/utils";
 
@@ -73,7 +73,7 @@ function OpsRoom() {
       <Card style={{ borderColor: health.color, borderWidth: 2 }}>
         <Row>
           <Title style={{ marginBottom: 0 }}>❤️ مؤشر صحة الشركة</Title>
-          <Text style={{ fontSize: 26, fontWeight: "800", color: health.color }}>{health.score || "-"}</Text>
+          <Text style={{ fontSize: 26, fontFamily: F.bold, color: health.color }}>{health.score || "-"}</Text>
         </Row>
         <Muted style={{ marginBottom: 8 }}>{health.grade} · آخر 7 أيام</Muted>
         {health.parts.map((p) => (
@@ -204,7 +204,7 @@ function MiniOrder({ o, risk, driverName, place, customer }: { o: Order; risk?: 
     >
       <Row>
         <Text style={s.bold}>#{o.number}</Text>
-        <Text style={[s.muted, risk ? { color: levelColor[risk], fontWeight: "700" } : null]}>{formatDuration(minutesSince(o.createdAt))}</Text>
+        <Text style={[s.muted, risk ? { color: levelColor[risk], fontFamily: F.bold } : null]}>{formatDuration(minutesSince(o.createdAt))}</Text>
       </Row>
       <Text style={s.muted} numberOfLines={1}>
         {place ?? "-"} ← {customer ?? o.address.replace(/\s*🔗\s*\S+/g, "")}

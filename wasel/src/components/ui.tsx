@@ -13,7 +13,8 @@ import {
   View,
   ViewStyle,
 } from "react-native";
-import { colors } from "../theme";
+import { colors, F, shadow } from "../theme";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 export function Card({ children, style, onPress }: { children: React.ReactNode; style?: ViewStyle; onPress?: () => void }) {
   if (onPress)
@@ -62,7 +63,8 @@ export function Button({
       disabled={disabled}
       style={({ pressed }) => [
         s.btn,
-        { backgroundColor: bg, borderColor: variant === "outline" ? colors.primary : bg, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 },
+        { backgroundColor: bg, borderColor: variant === "outline" ? colors.primary + "55" : bg, opacity: disabled ? 0.5 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
+        (variant === "primary" || variant === "danger") && !disabled && { ...shadow, shadowColor: bg, shadowOpacity: 0.25, elevation: 3 },
         style,
       ]}
     >
@@ -126,8 +128,9 @@ export function StatCard({
 }) {
   return (
     <View style={[s.card, s.stat]}>
-      <View style={[s.statIcon, { backgroundColor: color + "1A" }]}>
-        <Ionicons name={icon} size={20} color={color} />
+      <View style={[s.statAccent, { backgroundColor: color }]} />
+      <View style={[s.statIcon, { backgroundColor: color + "18" }]}>
+        <Ionicons name={icon} size={19} color={color} />
       </View>
       <Text style={s.statValue}>{value}</Text>
       <Text style={s.muted}>{label}</Text>
@@ -135,10 +138,32 @@ export function StatCard({
   );
 }
 
+/** بطاقة مميزة بتدرّج لوني (للأرقام المهمة) */
+export function HeroCard({ children, style, colorsFrom = colors.primary, colorsTo = colors.primaryDark }: { children: React.ReactNode; style?: ViewStyle; colorsFrom?: string; colorsTo?: string }) {
+  return (
+    <View style={[s.hero, style]}>
+      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
+        <Defs>
+          <LinearGradient id="hero" x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor={colorsFrom} />
+            <Stop offset="1" stopColor={colorsTo} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill="url(#hero)" />
+      </Svg>
+      <View style={[s.heroCircle, { width: 160, height: 160, top: -60, end: -40 }]} />
+      <View style={[s.heroCircle, { width: 90, height: 90, bottom: -35, start: 30, backgroundColor: colors.accent, opacity: 0.18 }]} />
+      {children}
+    </View>
+  );
+}
+
 export function Empty({ text, icon = "file-tray-outline" }: { text: string; icon?: keyof typeof Ionicons.glyphMap }) {
   return (
     <View style={s.empty}>
-      <Ionicons name={icon} size={42} color="#CBD5E1" />
+      <View style={s.emptyIcon}>
+        <Ionicons name={icon} size={34} color={colors.primary} />
+      </View>
       <Text style={[s.muted, { marginTop: 8 }]}>{text}</Text>
     </View>
   );
@@ -249,7 +274,7 @@ export function OfflineBanner({ online, onRetry }: { online: boolean; onRetry: (
   return (
     <Pressable onPress={onRetry} style={s.offline}>
       <Ionicons name="cloud-offline-outline" size={18} color="#fff" />
-      <Text style={{ color: "#fff", fontWeight: "700", flex: 1 }}>{t("offline_banner")}</Text>
+      <Text style={{ color: "#fff", fontFamily: F.bold, flex: 1 }}>{t("offline_banner")}</Text>
     </Pressable>
   );
 }
@@ -265,7 +290,7 @@ export const s = StyleSheet.create({
     gap: 10,
     paddingVertical: 10,
     paddingHorizontal: 12,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: "#fff",
@@ -286,50 +311,56 @@ export const s = StyleSheet.create({
   content: { padding: 16, paddingBottom: 100 },
   card: {
     backgroundColor: colors.card,
-    borderRadius: 14,
-    padding: 14,
+    borderRadius: 18,
+    padding: 16,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: "#EFEBE3",
+    ...shadow,
   },
-  title: { fontSize: 17, fontWeight: "700", color: colors.text, marginBottom: 10, textAlign: "left" },
-  muted: { fontSize: 13, color: colors.muted, textAlign: "left" },
-  text: { fontSize: 15, color: colors.text, textAlign: "left" },
-  bold: { fontSize: 15, fontWeight: "700", color: colors.text, textAlign: "left" },
+  title: { fontSize: 18, fontFamily: F.bold, color: colors.text, marginBottom: 10, textAlign: "left" },
+  muted: { fontSize: 13, color: colors.muted, textAlign: "left", fontFamily: F.regular },
+  text: { fontSize: 15, color: colors.text, textAlign: "left", fontFamily: F.regular },
+  bold: { fontSize: 15, fontFamily: F.bold, color: colors.text, textAlign: "left" },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
   btn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 12,
+    paddingVertical: 13,
+    paddingHorizontal: 18,
+    borderRadius: 14,
     borderWidth: 1.5,
   },
-  btnText: { fontSize: 15, fontWeight: "700" },
+  btnText: { fontSize: 15, fontFamily: F.bold },
   badge: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 20 },
   dot: { width: 7, height: 7, borderRadius: 4 },
-  badgeText: { fontSize: 12, fontWeight: "700" },
-  label: { fontSize: 13, color: colors.muted, marginBottom: 6, fontWeight: "600", textAlign: "left" },
+  badgeText: { fontSize: 12, fontFamily: F.bold },
+  label: { fontSize: 13, color: colors.muted, marginBottom: 6, fontFamily: F.semibold, textAlign: "left" },
   input: {
-    backgroundColor: "#fff",
+    backgroundColor: "#FBFAF7",
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 11,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     fontSize: 15,
+    fontFamily: F.regular,
     color: colors.text,
     textAlign: "left", // في وضع RTL تعني بداية السطر (اليمين)
   },
-  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: "#fff", borderWidth: 1, borderColor: colors.border },
+  chip: { paddingHorizontal: 16, paddingVertical: 9, borderRadius: 22, backgroundColor: "#fff", borderWidth: 1, borderColor: colors.border },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: 14, fontWeight: "600", color: colors.text },
-  stat: { flex: 1, minWidth: "45%", alignItems: "flex-start" },
-  statIcon: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", marginBottom: 8 },
-  statValue: { fontSize: 22, fontWeight: "800", color: colors.text },
+  chipText: { fontSize: 14, fontFamily: F.semibold, color: colors.text },
+  stat: { flex: 1, minWidth: "45%", alignItems: "flex-start", overflow: "hidden" },
+  statAccent: { position: "absolute", top: 0, start: 0, end: 0, height: 3, opacity: 0.85 },
+  emptyIcon: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.primaryLight, alignItems: "center", justifyContent: "center" },
+  statIcon: { width: 38, height: 38, borderRadius: 12, alignItems: "center", justifyContent: "center", marginBottom: 8 },
+  statValue: { fontSize: 26, fontFamily: F.bold, color: colors.text, textAlign: "left" },
   empty: { alignItems: "center", justifyContent: "center", paddingVertical: 40 },
+  hero: { borderRadius: 22, padding: 20, marginBottom: 12, overflow: "hidden", ...shadow, shadowOpacity: 0.18, elevation: 4 },
+  heroCircle: { position: "absolute", borderRadius: 999, backgroundColor: "#fff", opacity: 0.07 },
   fab: {
     position: "absolute",
     bottom: 24,
@@ -340,9 +371,11 @@ export const s = StyleSheet.create({
     backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
-    elevation: 5,
-    shadowColor: "#000",
-    shadowOpacity: 0.2,
+    borderWidth: 3,
+    borderColor: "#fff",
+    elevation: 6,
+    shadowColor: colors.primaryDark,
+    shadowOpacity: 0.35,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
   },
