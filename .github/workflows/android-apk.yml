@@ -1,6 +1,7 @@
 # بناء ملف APK للأندرويد تلقائياً على سيرفرات GitHub
 # يشتغل مع كل push يغيّر مجلد wasel، أو يدوياً من تبويب Actions ← Build Android APK ← Run workflow
-# الملف الناتج يكون في صفحة التشغيل تحت Artifacts باسم wasel-apk
+# الملف الناتج ينرفع على رابط تحميل مباشر ثابت:
+# https://github.com/hmidan6611-gif/Wasel/releases/download/apk-latest/wasel.apk
 name: Build Android APK
 
 on:
@@ -9,6 +10,9 @@ on:
       - "wasel/**"
       - ".github/workflows/android-apk.yml"
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 concurrency:
   group: apk-${{ github.ref }}
@@ -63,3 +67,15 @@ jobs:
           name: wasel-apk
           path: out/*.apk
           retention-days: 30
+
+      # رابط تحميل مباشر ثابت (يتحدث مع كل بناء)
+      - name: Publish APK download link
+        if: github.ref == 'refs/heads/claude/new-session-hov0q9'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          cp ../out/wasel-$VERSION.apk ../out/wasel.apk
+          gh release view apk-latest >/dev/null 2>&1 || gh release create apk-latest --target "$GITHUB_SHA" --title "واصل — آخر نسخة للأندرويد" --notes "نزّل wasel.apk وثبّته على الجوال."
+          gh release edit apk-latest --title "واصل $VERSION — آخر نسخة للأندرويد" --notes "نزّل **wasel.apk** وثبّته على الجوال. النسخة: $VERSION"
+          gh release upload apk-latest ../out/wasel.apk --clobber
