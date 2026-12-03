@@ -2,6 +2,7 @@ import { Redirect, router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth, usePermissions } from "../../src/auth";
 import { daysLeft, hasPro, subscriptionState } from "../../src/billing";
+import { useCash } from "../../src/cash";
 import { atRiskOrders, companyHealth, managementInsights } from "../../src/insights";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { OrderCard } from "../../src/components/OrderCard";
@@ -28,6 +29,9 @@ export default function Dashboard() {
 
   const health = useMemo(() => companyHealth(store, company), [store, company]);
   const insights = useMemo(() => managementInsights(store, company).slice(0, 3), [store, company]);
+  const { balances } = useCash();
+  const cashDue = balances.reduce((a, b) => a + Math.max(0, b.due), 0);
+  const cashOver = balances.filter((b) => company.cashLimit > 0 && b.due >= company.cashLimit).length;
   const risk = useMemo(() => atRiskOrders(store, company.slaMinutes).filter((r) => r.level === "high"), [store, company]);
 
   if (isDriver) return <Redirect href="/my" />;
@@ -122,6 +126,18 @@ export default function Dashboard() {
               {i.icon} {i.text}
             </Text>
           ))}
+        </Card>
+      )}
+
+      {cashDue > 0.0005 && (
+        <Card onPress={() => router.push("/cash")} style={{ borderColor: cashOver ? colors.danger : colors.success, backgroundColor: cashOver ? "#FEF2F2" : "#F0FDF4" }}>
+          <Row>
+            <View style={{ flex: 1 }}>
+              <Muted>💵 كاش عند السائقين</Muted>
+              <Text style={[s.bold, { fontSize: 20, color: cashOver ? colors.danger : colors.success }]}>{formatMoney(cashDue)}</Text>
+            </View>
+            {cashOver > 0 && <Text style={[s.bold, { color: colors.danger }]}>{cashOver} تجاوز الحد</Text>}
+          </Row>
         </Card>
       )}
 

@@ -20,6 +20,8 @@ export interface Company {
   trialEndsAt: string;
   paidUntil?: string;
   customPrice?: number;
+  cashLimit: number; // حد الكاش عند السائق قبل التنبيه
+  cashDeductShare: boolean; // السائق يخصم نصيبه من الكاش
 }
 
 export type Plan = "trial" | "basic" | "pro" | "enterprise";
@@ -63,6 +65,31 @@ export interface Order {
   cancelReason?: string;
   lat?: number; // موقع التوصيل (اختياري)
   lng?: number;
+  paymentMethod: PaymentMethod;
+  cashCollected?: number; // الكاش اللي استلمه السائق عند التسليم
+  cashKept?: number; // نصيب السائق المخصوم من الكاش
+}
+
+export type PaymentMethod = "cash" | "paid";
+
+export interface CashBalance {
+  driverId: string;
+  collected: number;
+  kept: number;
+  settled: number;
+  due: number; // الباقي على السائق للمكتب
+  cashOrders: number;
+  sinceLast: number; // طلبات كاش من آخر تسليم
+  lastSettlementAt?: number;
+  oldestUnsettledAt?: number;
+}
+
+export interface CashSettlement {
+  id: string;
+  driverId: string;
+  amount: number;
+  note?: string;
+  createdAt: number;
 }
 
 export interface Driver {

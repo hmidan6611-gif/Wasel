@@ -84,6 +84,7 @@ export default function Settings() {
 
       {isAdmin && <Button label="الاشتراك والفواتير" icon="card-outline" variant="outline" onPress={() => router.push("/billing")} style={{ marginBottom: 12 }} />}
       {isAdmin && <Button label="إعدادات الشركة والصلاحيات والعمولات" icon="business-outline" onPress={() => router.push("/company")} style={{ marginBottom: 12 }} />}
+      {isManager && <Button label="💵 تحصيل الكاش من السائقين" variant="outline" onPress={() => router.push("/cash")} style={{ marginBottom: 12 }} />}
       {isManager && (
         <Row style={{ marginBottom: 12 }}>
           <Button label="الشكاوى" variant="outline" icon="megaphone-outline" onPress={() => router.push("/complaints")} style={{ flex: 1 }} />

@@ -70,6 +70,9 @@ const toOrder = (r: any): Order => ({
   cancelReason: r.cancel_reason ?? undefined,
   lat: num(r.lat),
   lng: num(r.lng),
+  paymentMethod: r.payment_method === "paid" ? "paid" : "cash",
+  cashCollected: num(r.cash_collected),
+  cashKept: num(r.cash_kept),
 });
 const toDriver = (r: any): Driver => ({
   id: r.id,
@@ -134,9 +137,9 @@ const toEvent = (r: any): OrderEvent => ({
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 type ListKey = "orders" | "drivers" | "customers" | "restaurants" | "ratings" | "complaints" | "violations" | "events";
-type NewOrder = Omit<Order, "id" | "number" | "status" | "createdAt" | "updatedAt">;
-export type OrderPatch = Partial<Pick<Order, "customerId" | "restaurantId" | "items" | "amount" | "deliveryFee" | "address" | "notes" | "lat" | "lng">>;
-export type DeliveryInput = { orderId: string; code?: string; photoBase64?: string; signature?: string; lat?: number; lng?: number };
+type NewOrder = Omit<Order, "id" | "number" | "status" | "createdAt" | "updatedAt" | "cashCollected" | "cashKept">;
+export type OrderPatch = Partial<Pick<Order, "customerId" | "restaurantId" | "items" | "amount" | "deliveryFee" | "address" | "notes" | "lat" | "lng" | "paymentMethod">>;
+export type DeliveryInput = { orderId: string; code?: string; photoBase64?: string; signature?: string; lat?: number; lng?: number; cash?: number };
 
 // تحويل base64 لبايتات (fetch على ملفات الجوال مو مضمون بكل الأجهزة)
 function base64ToBytes(b64: string) {
@@ -208,6 +211,8 @@ const errorText = (m: string) =>
       ? "لازم تصوير الطلب عند التسليم."
       : m.includes("not your order")
         ? "هذا الطلب مو لك."
+        : m.includes("bad amount")
+          ? "المبلغ غير صحيح."
         : m.includes("not waiting") || m.includes("not active") || m.includes("not assigned")
           ? "حالة الطلب تغيّرت. حدّث الصفحة."
           : m);
@@ -437,6 +442,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         notes: o.notes ?? null,
         lat: o.lat ?? null,
         lng: o.lng ?? null,
+        payment_method: o.paymentMethod,
       })
       .select()
       .single();
@@ -492,6 +498,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     if ("notes" in p) patch.notes = p.notes || null;
     if ("lat" in p) patch.lat = p.lat ?? null;
     if ("lng" in p) patch.lng = p.lng ?? null;
+    if (p.paymentMethod !== undefined) patch.payment_method = p.paymentMethod;
     return updateOrder(id, patch);
   }, [updateOrder]);
 
@@ -535,6 +542,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       p_signature: input.signature ?? null,
       p_lat: input.lat ?? null,
       p_lng: input.lng ?? null,
+      p_cash: input.cash ?? null,
     });
     if (fail(error)) return false;
     await loadTable("orders").catch(() => {});

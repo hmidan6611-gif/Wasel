@@ -36,6 +36,8 @@ export const toCompany = (r: any): Company => ({
   trialEndsAt: r.trial_ends_at ?? new Date(Date.now() + 30 * 864e5).toISOString(),
   paidUntil: r.paid_until ?? undefined,
   customPrice: r.custom_price != null ? Number(r.custom_price) : undefined,
+  cashLimit: r.cash_limit != null ? Number(r.cash_limit) : 100,
+  cashDeductShare: !!r.cash_deduct_share,
 });
 /* eslint-enable @typescript-eslint/no-explicit-any */
 

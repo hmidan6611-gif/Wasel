@@ -2,6 +2,7 @@ import * as Location from "expo-location";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Linking, Text, View } from "react-native";
+import { useCash } from "../cash";
 import { notify } from "../confirm";
 import { bestRoute } from "../insights";
 import { setupNotifications } from "../notifications";
@@ -22,6 +23,7 @@ export function DriverWork({ driverId }: { driverId: string }) {
   const [rejecting, setRejecting] = useState<Order | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const sub = useRef<Location.LocationSubscription | null>(null);
+  const { byDriver } = useCash(driverId);
 
   const stop = () => {
     sub.current?.remove();
@@ -105,6 +107,30 @@ export function DriverWork({ driverId }: { driverId: string }) {
         </Card>
       </Row>
 
+      {(() => {
+        const due = byDriver.get(driver.id)?.due ?? 0;
+        const toCollect = mine.filter((o) => o.paymentMethod === "cash").reduce((a, o) => a + o.amount + o.deliveryFee, 0);
+        const over = company.cashLimit > 0 && due >= company.cashLimit;
+        if (due <= 0.0005 && toCollect === 0) return null;
+        return (
+          <Card style={{ borderColor: over ? colors.danger : colors.success, backgroundColor: over ? "#FEF2F2" : "#F0FDF4" }}>
+            <Row>
+              <View>
+                <Muted>💵 الكاش اللي معك للمكتب</Muted>
+                <Text style={[s.bold, { fontSize: 22, color: over ? colors.danger : colors.success }]}>{formatMoney(Math.max(0, due))}</Text>
+              </View>
+              {toCollect > 0 && (
+                <View>
+                  <Muted>تحصّله من طلباتك الحالية</Muted>
+                  <Text style={[s.bold, { fontSize: 18 }]}>{formatMoney(toCollect)}</Text>
+                </View>
+              )}
+            </Row>
+            {over && <Text style={[s.text, { color: colors.danger, marginTop: 6 }]}>تجاوزت حد الكاش ({formatMoney(company.cashLimit)}). سلّم الكاش للمكتب بأقرب وقت.</Text>}
+          </Card>
+        );
+      })()}
+
       {offers.length > 0 && <Title>🔔 طلبات بانتظار ردك ({offers.length})</Title>}
       {offers.map((o) => {
         const r = restaurants.find((x) => x.id === o.restaurantId);
@@ -116,7 +142,9 @@ export function DriverWork({ driverId }: { driverId: string }) {
             </Row>
             <Muted style={{ marginTop: 4 }}>من: {r?.name ?? "-"} — {r?.address ?? ""}</Muted>
             <Muted>إلى: {o.address}</Muted>
-            <Muted>رسوم التوصيل: {formatMoney(o.deliveryFee)}</Muted>
+            <Muted>
+              رسوم التوصيل: {formatMoney(o.deliveryFee)} · {o.paymentMethod === "cash" ? `💵 تحصّل ${formatMoney(o.amount + o.deliveryFee)}` : "💳 مدفوع"}
+            </Muted>
             <Row style={{ marginTop: 10 }}>
               <Button
                 label={busy === o.id + "a" ? "..." : "قبول"}

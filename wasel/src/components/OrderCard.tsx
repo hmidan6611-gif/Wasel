@@ -31,7 +31,9 @@ export const OrderCard = memo(function OrderCard({ order }: { order: Order }) {
         <Line icon="bicycle-outline" text={driver ? driver.name : "بدون سائق"} muted={!driver} />
       </View>
       <Row style={{ marginTop: 10 }}>
-        <Text style={[s.bold, { color: colors.primary }]}>{formatMoney(order.amount + order.deliveryFee)}</Text>
+        <Text style={[s.bold, { color: colors.primary }]}>
+          {formatMoney(order.amount + order.deliveryFee)} <Text style={[s.muted, { fontWeight: "600" }]}>{order.paymentMethod === "cash" ? "💵 كاش" : "💳 مدفوع"}</Text>
+        </Text>
         <Text style={s.muted}>{timeAgo(order.createdAt)}</Text>
       </Row>
     </Card>

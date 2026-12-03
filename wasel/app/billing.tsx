@@ -13,7 +13,6 @@ import type { BillingCycle, Invoice, Plan } from "../src/types";
 const stateColor = { trialing: colors.info, active: colors.success, grace: colors.warning, expired: colors.danger };
 const invoiceStatus = { pending: ["بانتظار الدفع", colors.warning], paid: ["مدفوعة", colors.success], failed: ["فشل الدفع", colors.danger], cancelled: ["ملغية", colors.muted] } as const;
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 const toInvoice = (r: any): Invoice => ({
   id: r.id,
   number: r.number,
@@ -29,7 +28,6 @@ const toInvoice = (r: any): Invoice => ({
   createdAt: r.created_at,
   paidAt: r.paid_at ?? undefined,
 });
-/* eslint-enable @typescript-eslint/no-explicit-any */
 
 type PaidPlan = Exclude<Plan, "trial">;
 
@@ -100,7 +98,6 @@ export default function Billing() {
     if (error || !data?.url) {
       setBusy(null);
       // بوابة الدفع مو مفعّلة للحين ← فاتورة تحويل بنكي
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const body = await (error as any)?.context?.json?.().catch(() => null);
       if (body?.error === "not_configured") return manualInvoice(plan);
       return notify("ما نجح", body?.error?.includes?.("plan not available") ? "باقة المؤسسات تحتاج سعر خاص من فريق واصل." : "ما قدرنا نفتح صفحة الدفع. حاول مرة ثانية.");

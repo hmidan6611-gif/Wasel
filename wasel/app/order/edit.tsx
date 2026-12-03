@@ -1,7 +1,9 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
-import { Button, Empty, Field, PickList, s, Title } from "../../src/components/ui";
+import { Button, Empty, Field, PickList, s, Segmented, Title } from "../../src/components/ui";
+import { formatMoney } from "../../src/theme";
+import type { PaymentMethod } from "../../src/types";
 import { notify } from "../../src/confirm";
 import { useStore } from "../../src/store";
 import { parseAmount } from "../../src/utils";
@@ -17,6 +19,7 @@ export default function EditOrder() {
   const [fee, setFee] = useState(order ? String(order.deliveryFee) : "");
   const [address, setAddress] = useState(order?.address ?? "");
   const [notes, setNotes] = useState(order?.notes ?? "");
+  const [payment, setPayment] = useState<PaymentMethod>(order?.paymentMethod ?? "cash");
   const [saving, setSaving] = useState(false);
 
   if (!order) return <Empty text="الطلب غير موجود" />;
@@ -33,6 +36,7 @@ export default function EditOrder() {
       deliveryFee: parseAmount(fee),
       address: address.trim(),
       notes: notes.trim(),
+      ...(order.status !== "delivered" ? { paymentMethod: payment } : {}),
     });
     setSaving(false);
     if (ok) router.back();
@@ -61,6 +65,20 @@ export default function EditOrder() {
           </View>
         </View>
         <Field label="ملاحظات" value={notes} onChangeText={setNotes} />
+        {order.status !== "delivered" && (
+          <>
+            <Title>طريقة الدفع</Title>
+            <Segmented
+              options={[
+                { value: "cash", label: `💵 كاش عند الاستلام${parseAmount(amount) > 0 ? ` (${formatMoney(parseAmount(amount) + parseAmount(fee))})` : ""}` },
+                { value: "paid", label: "💳 مدفوع مسبقاً" },
+              ]}
+              value={payment}
+              onChange={setPayment}
+            />
+            <View style={{ height: 12 }} />
+          </>
+        )}
         <Button label={saving ? "جاري الحفظ..." : "حفظ التعديلات"} icon="checkmark" onPress={save} disabled={saving} />
       </ScrollView>
     </KeyboardAvoidingView>

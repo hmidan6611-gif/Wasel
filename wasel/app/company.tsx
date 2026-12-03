@@ -18,6 +18,7 @@ export default function CompanySettings() {
   const [sla, setSla] = useState(String(company.slaMinutes));
   const [share, setShare] = useState(String(company.driverSharePct));
   const [restPct, setRestPct] = useState(String(company.restaurantCommissionPct));
+  const [cashLimit, setCashLimit] = useState(String(company.cashLimit));
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -36,8 +37,10 @@ export default function CompanySettings() {
     if (!name.trim()) return notify("ناقص", "اكتب اسم الشركة.");
     if (slaN < 10 || slaN > 240) return notify("وقت التوصيل", "اكتب رقم بين 10 و 240 دقيقة.");
     if (shareN > 100 || restN > 100) return notify("النسبة", "النسبة لازم تكون من 0 إلى 100.");
+    const limitN = cashLimit.trim() ? parseAmount(cashLimit) : 0;
+    if (!(limitN >= 0)) return notify("حد الكاش", "اكتب مبلغ صحيح (0 = بدون حد).");
     setBusy(true);
-    const ok = await updateCompany({ name: name.trim(), support_phone: support.trim(), sla_minutes: slaN, driver_share_pct: shareN, restaurant_commission_pct: restN });
+    const ok = await updateCompany({ name: name.trim(), support_phone: support.trim(), sla_minutes: slaN, driver_share_pct: shareN, restaurant_commission_pct: restN, cash_limit: limitN });
     setBusy(false);
     if (ok) {
       await refresh();
@@ -88,6 +91,17 @@ export default function CompanySettings() {
         <Field label="نصيب السائق من رسوم التوصيل (%)" value={share} onChangeText={setShare} keyboardType="decimal-pad" />
         <Field label="عمولة الشركة من قيمة طلبات المطاعم (%)" value={restPct} onChangeText={setRestPct} keyboardType="decimal-pad" />
         <Muted>تقدر تحدد نسبة خاصة لكل سائق أو مطعم من صفحة التعديل.</Muted>
+      </Card>
+
+      <Card>
+        <Title>💵 تحصيل الكاش</Title>
+        <Field label="حد الكاش عند السائق (د.ك) — بعده يوصلك تنبيه" value={cashLimit} onChangeText={setCashLimit} keyboardType="decimal-pad" placeholder="0 = بدون حد" />
+        <Toggle
+          label="السائق يخصم نصيبه من الكاش"
+          hint="لو مفعّل، السائق ياخذ نصيبه من رسوم التوصيل من الكاش اللي معه ويسلّم الباقي. ينطبق على الطلبات اللي تتسلم بعد التفعيل."
+          value={company.cashDeductShare}
+          onChange={(v) => toggle("cash_deduct_share", v)}
+        />
       </Card>
 
       <Button label={busy ? "جاري الحفظ..." : "حفظ"} icon="save-outline" onPress={save} disabled={busy} style={{ marginBottom: 14 }} />

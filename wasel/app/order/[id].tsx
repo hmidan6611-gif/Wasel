@@ -70,7 +70,7 @@ export default function OrderDetails() {
       order.notes ? `ملاحظات: ${order.notes}` : "",
       `قيمة الطلب: ${formatMoney(order.amount)}`,
       `التوصيل: ${formatMoney(order.deliveryFee)}`,
-      `الإجمالي: ${formatMoney(order.amount + order.deliveryFee)}`,
+      `الإجمالي: ${formatMoney(order.amount + order.deliveryFee)} (${order.paymentMethod === "cash" ? "كاش عند الاستلام" : "مدفوع مسبقاً"})`,
       driver ? `السائق: ${driver.name}` : "",
     ]
       .filter(Boolean)
@@ -230,6 +230,19 @@ export default function OrderDetails() {
           <Text style={s.bold}>الإجمالي</Text>
           <Text style={[s.bold, { color: colors.primary }]}>{formatMoney(order.amount + order.deliveryFee)}</Text>
         </Row>
+        <Row style={{ marginTop: 6 }}>
+          <Text style={s.muted}>طريقة الدفع</Text>
+          <Text style={s.text}>{order.paymentMethod === "cash" ? "💵 كاش عند الاستلام" : "💳 مدفوع مسبقاً"}</Text>
+        </Row>
+        {order.cashCollected != null && (
+          <Row style={{ marginTop: 6 }}>
+            <Text style={s.muted}>الكاش المستلم من العميل</Text>
+            <Text style={[s.bold, { color: order.cashCollected + 0.0005 < order.amount + order.deliveryFee ? colors.danger : colors.success }]}>
+              {formatMoney(order.cashCollected)}
+              {order.cashCollected + 0.0005 < order.amount + order.deliveryFee ? " ⚠️ ناقص" : " ✓"}
+            </Text>
+          </Row>
+        )}
       </Card>
 
       <Contact

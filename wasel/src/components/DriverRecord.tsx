@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { Share, Text, View } from "react-native";
 import { usePermissions } from "../auth";
+import { useCash } from "../cash";
+import { CashSummary, SettleModal, SettlementRow } from "./CashParts";
 import { confirm } from "../confirm";
 import { violationType } from "../insights";
 import { useStore } from "../store";
@@ -15,9 +17,11 @@ const DAY = 86400000;
 /** سجل السائق: الأرباح والعمولات، التقييمات، المخالفات، الطلبات */
 export function DriverRecord({ driverId }: { driverId: string }) {
   const { drivers, orders, ratings, violations, company, addViolation, removeViolation } = useStore();
-  const { isManager } = usePermissions();
+  const { isManager, isAdmin } = usePermissions();
+  const cash = useCash(driverId);
+  const [settling, setSettling] = useState(false);
   const [period, setPeriod] = useState<Period>("7");
-  const [tab, setTab] = useState<"money" | "ratings" | "violations" | "orders">("money");
+  const [tab, setTab] = useState<"money" | "cash" | "ratings" | "violations" | "orders">("money");
   const [vType, setVType] = useState("manual");
   const [vNote, setVNote] = useState("");
   const [vPoints, setVPoints] = useState("1");
@@ -27,7 +31,8 @@ export function DriverRecord({ driverId }: { driverId: string }) {
     const from = startOfDay() - (Number(period) - 1) * DAY;
     const delivered = orders.filter((o) => o.driverId === driverId && o.status === "delivered" && (o.deliveredAt ?? o.updatedAt) >= from);
     const fees = delivered.reduce((a, o) => a + o.deliveryFee, 0);
-    const cash = delivered.reduce((a, o) => a + o.amount + o.deliveryFee, 0);
+    const cash = delivered.reduce((a, o) => a + (o.cashCollected ?? 0), 0);
+    const kept = delivered.reduce((a, o) => a + (o.cashKept ?? 0), 0);
     const pct = d?.commissionPct ?? company.driverSharePct;
     const times = delivered.filter((o) => o.deliveredAt).map((o) => (o.deliveredAt! - o.createdAt) / 60000);
     const onTime = times.filter((m) => m <= company.slaMinutes).length;
@@ -37,6 +42,7 @@ export function DriverRecord({ driverId }: { driverId: string }) {
       delivered,
       fees,
       cash,
+      kept,
       pct,
       earning: (fees * pct) / 100,
       companyShare: fees - (fees * pct) / 100,
@@ -61,7 +67,8 @@ export function DriverRecord({ driverId }: { driverId: string }) {
     `أرباح السائق: ${formatMoney(st.earning)}`,
     `حصة الشركة: ${formatMoney(st.companyShare)}`,
     `النقد المحصّل من العملاء: ${formatMoney(st.cash)}`,
-    `المطلوب تسليمه للشركة: ${formatMoney(st.cash - st.earning)}`,
+    `المطلوب تسليمه للشركة من كاش الفترة: ${formatMoney(st.cash - st.kept)}`,
+    `الكاش اللي معه الحين (كل الفترات): ${formatMoney(Math.max(0, cash.byDriver.get(driverId)?.due ?? 0))}`,
     st.points ? `نقاط المخالفات: ${st.points}` : "",
     "",
     ...st.delivered.map((o) => `#${o.number} — رسوم ${formatMoney(o.deliveryFee)} — ${formatDate(o.deliveredAt ?? o.updatedAt)}`),
@@ -90,6 +97,7 @@ export function DriverRecord({ driverId }: { driverId: string }) {
       <Segmented
         options={[
           { value: "money", label: "💰 الأرباح" },
+          { value: "cash", label: "💵 الكاش" },
           { value: "ratings", label: `⭐ التقييمات (${st.ratings.length})` },
           { value: "violations", label: `⚠️ المخالفات (${st.violations.length})` },
           { value: "orders", label: "📦 الطلبات" },
@@ -107,12 +115,35 @@ export function DriverRecord({ driverId }: { driverId: string }) {
           <Line label="أرباح السائق" value={formatMoney(st.earning)} strong color={colors.success} />
           <Line label="حصة الشركة من الرسوم" value={formatMoney(st.companyShare)} />
           <Divider />
-          <Line label="النقد المحصّل من العملاء" value={formatMoney(st.cash)} />
-          <Line label="المطلوب تسليمه للشركة" value={formatMoney(st.cash - st.earning)} strong />
-          <Muted style={{ marginTop: 6 }}>(إذا الدفع عند الاستلام: النقد ناقص أرباح السائق)</Muted>
+          <Line label="الكاش المحصّل من العملاء" value={formatMoney(st.cash)} />
+          {st.kept > 0 && <Line label="نصيبه المخصوم من الكاش" value={formatMoney(st.kept)} />}
+          <Line label="المطلوب تسليمه من كاش الفترة" value={formatMoney(st.cash - st.kept)} strong />
+          <Muted style={{ marginTop: 6 }}>الرصيد الفعلي وعمليات الاستلام في تبويب «الكاش».</Muted>
           {st.points > 0 && <Line label="نقاط المخالفات" value={String(st.points)} color={colors.danger} />}
           <Button label="مشاركة الكشف" variant="outline" icon="share-outline" onPress={() => Share.share({ message: statement })} style={{ marginTop: 10 }} />
         </Card>
+      )}
+
+      {tab === "cash" && (
+        <>
+          <CashSummary balance={cash.byDriver.get(driverId)} limit={company.cashLimit} onSettle={isManager ? () => setSettling(true) : undefined} />
+          <Title>سجل التسليم للمكتب</Title>
+          {cash.settlements.length === 0 && <Muted>ما فيه عمليات تسليم للحين.</Muted>}
+          {cash.settlements.map((x) => (
+            <SettlementRow
+              key={x.id}
+              item={x}
+              onDelete={isAdmin ? () => confirm("حذف الاستلام", `تحذف استلام ${formatMoney(x.amount)}؟`, () => cash.removeSettlement(x.id)) : undefined}
+            />
+          ))}
+          <SettleModal
+            visible={settling}
+            driverName={d.name}
+            due={cash.byDriver.get(driverId)?.due ?? 0}
+            onSubmit={(amount, note) => cash.settle(driverId, amount, note)}
+            onClose={() => setSettling(false)}
+          />
+        </>
       )}
 
       {tab === "ratings" &&

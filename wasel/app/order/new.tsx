@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } fro
 import { Badge, Button, Field, Muted, PickList, s, Segmented, Title } from "../../src/components/ui";
 import { notify } from "../../src/confirm";
 import { useStore } from "../../src/store";
+import type { PaymentMethod } from "../../src/types";
 import { colors, driverStatusColor, driverStatusLabel, formatMoney } from "../../src/theme";
 import { etaMinutes, formatKm, parseAmount, parseLatLng, rankDrivers, samePhone } from "../../src/utils";
 
@@ -31,6 +32,7 @@ export default function NewOrder() {
   const [amount, setAmount] = useState(source ? String(source.amount) : "");
   const [fee, setFee] = useState(source ? String(source.deliveryFee) : lastFee);
   const [notes, setNotes] = useState(source?.notes ?? "");
+  const [payment, setPayment] = useState<PaymentMethod>(source?.paymentMethod ?? "cash");
   const pro = hasPro(company);
   const [driverId, setDriverId] = useState(company.autoAssign && pro ? "auto" : "none");
   const initialLoc = source?.lat != null ? `${source.lat},${source.lng}` : initialCustomer?.lat != null ? `${initialCustomer.lat},${initialCustomer.lng}` : "";
@@ -94,6 +96,7 @@ export default function NewOrder() {
       deliveryFee: parseAmount(fee),
       address: address.trim(),
       notes: notes.trim() || undefined,
+      paymentMethod: payment,
     });
     setSaving(false);
     if (order) router.replace(`/order/${order.id}`);
@@ -171,6 +174,16 @@ export default function NewOrder() {
           </View>
         </View>
         <Field label="ملاحظات (اختياري)" value={notes} onChangeText={setNotes} />
+        <Title>طريقة الدفع</Title>
+        <Segmented
+          options={[
+            { value: "cash", label: `💵 كاش عند الاستلام${parseAmount(amount) > 0 ? ` (${formatMoney(parseAmount(amount) + parseAmount(fee))})` : ""}` },
+            { value: "paid", label: "💳 مدفوع مسبقاً" },
+          ]}
+          value={payment}
+          onChange={setPayment}
+        />
+        <View style={{ height: 12 }} />
 
         <Title>السائق</Title>
         <Pressable onPress={() => (pro ? setDriverId("auto") : router.push("/billing"))} style={[s.pickRow, driverId === "auto" && s.pickRowActive, !pro && { opacity: 0.6 }]}>

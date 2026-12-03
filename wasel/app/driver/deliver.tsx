@@ -5,11 +5,11 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Image, Platform, ScrollView, Text, TextInput, View } from "react-native";
 import { SignaturePad } from "../../src/components/SignaturePad";
-import { Badge, Button, Card, Empty, Muted, Row, s, Title } from "../../src/components/ui";
+import { Badge, Button, Card, Empty, Field, Muted, Row, s, Title } from "../../src/components/ui";
 import { notify } from "../../src/confirm";
 import { useStore } from "../../src/store";
 import { colors, formatDate, formatMoney } from "../../src/theme";
-import { digitsOnly } from "../../src/utils";
+import { digitsOnly, parseAmount } from "../../src/utils";
 
 /**
  * إثبات التسليم لمنع النزاعات: رمز العميل (OTP) + صورة الطلب + توقيع + الموقع والوقت.
@@ -27,6 +27,8 @@ export default function DeliverScreen() {
   const [posError, setPosError] = useState("");
   const [busy, setBusy] = useState(false);
   const [now] = useState(Date.now());
+  const [cashMode, setCashMode] = useState<"full" | "other" | null>(null);
+  const [cashOther, setCashOther] = useState("");
 
   useEffect(() => {
     (async () => {
@@ -69,6 +71,13 @@ export default function DeliverScreen() {
     const otp = digitsOnly(code);
     if (company.requireOtp && otp.length !== 4) return notify("رمز التسليم", "اطلب من العميل رمز التسليم (4 أرقام) من رابط التتبع واكتبه.");
     if (company.requirePhoto && !photo) return notify("الصورة", "صوّر الطلب عند التسليم.");
+    const due = order.amount + order.deliveryFee;
+    let cash: number | undefined;
+    if (order.paymentMethod === "cash") {
+      if (!cashMode) return notify("الكاش", `أكّد إنك استلمت ${formatMoney(due)} من العميل.`);
+      cash = cashMode === "full" ? due : parseAmount(cashOther);
+      if (cashMode === "other" && !(cash >= 0 && cashOther.trim())) return notify("الكاش", "اكتب المبلغ اللي استلمته فعلاً.");
+    }
     setBusy(true);
     const ok = await confirmDelivery({
       orderId: order.id,
@@ -77,6 +86,7 @@ export default function DeliverScreen() {
       signature: signature ?? undefined,
       lat: pos?.lat,
       lng: pos?.lng,
+      cash,
     });
     setBusy(false);
     if (ok) {
@@ -96,6 +106,32 @@ export default function DeliverScreen() {
         <Muted style={{ marginTop: 4 }}>{order.address}</Muted>
         <Muted>{order.items}</Muted>
       </Card>
+
+      {order.paymentMethod === "cash" ? (
+        <Card style={{ borderColor: colors.success, borderWidth: 1.5, backgroundColor: "#F0FDF4" }}>
+          <Title style={{ marginBottom: 4 }}>💵 حصّل من العميل</Title>
+          <Text style={{ fontSize: 30, fontWeight: "800", color: colors.success, textAlign: "center", marginVertical: 6 }}>
+            {formatMoney(order.amount + order.deliveryFee)}
+          </Text>
+          <Muted style={{ textAlign: "center", marginBottom: 8 }}>
+            الطلب {formatMoney(order.amount)} + التوصيل {formatMoney(order.deliveryFee)}
+          </Muted>
+          <Row style={{ gap: 8 }}>
+            <Button label="✓ استلمت المبلغ كامل" variant={cashMode === "full" ? "primary" : "outline"} onPress={() => setCashMode("full")} style={{ flex: 1 }} />
+            <Button label="مبلغ مختلف" variant={cashMode === "other" ? "danger" : "ghost"} onPress={() => setCashMode("other")} style={{ flex: 1 }} />
+          </Row>
+          {cashMode === "other" && (
+            <View style={{ marginTop: 10 }}>
+              <Field label="المبلغ اللي استلمته (د.ك)" value={cashOther} onChangeText={setCashOther} keyboardType="decimal-pad" placeholder="0.000" />
+              <Muted>راح يوصل تنبيه للإدارة بالفرق.</Muted>
+            </View>
+          )}
+        </Card>
+      ) : (
+        <Card style={{ backgroundColor: "#EFF6FF", borderColor: "#BFDBFE" }}>
+          <Text style={[s.bold, { color: colors.info }]}>💳 الطلب مدفوع مسبقاً، لا تستلم أي مبلغ من العميل.</Text>
+        </Card>
+      )}
 
       <Card>
         <Row>
