@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { notify } from "./confirm";
 import { useStore } from "./store";
@@ -69,7 +70,7 @@ export function useCash(driverId?: string) {
     async (driver: string, amount: number, note?: string) => {
       const { error } = await supabase.rpc("record_cash_settlement", { p_driver: driver, p_amount: amount, p_note: note ?? null });
       if (error) {
-        notify("ما نجح", error.message.includes("bad amount") ? "المبلغ غير صحيح." : error.message);
+        notify(tr("ما نجح"), error.message.includes("bad amount") ? tr("المبلغ غير صحيح.") : error.message);
         return false;
       }
       await load();
@@ -81,7 +82,7 @@ export function useCash(driverId?: string) {
   const removeSettlement = useCallback(
     async (id: string) => {
       const { error } = await supabase.from("cash_settlements").delete().eq("id", id);
-      if (error) notify("ما نجح", error.message);
+      if (error) notify(tr("ما نجح"), error.message);
       await load();
     },
     [load]

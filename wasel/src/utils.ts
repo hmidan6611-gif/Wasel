@@ -1,4 +1,4 @@
-import { t } from "./i18n";
+import { t, tr } from "./i18n";
 import Constants from "expo-constants";
 import type { Driver, Order, Rating, Restaurant } from "./types";
 
@@ -99,24 +99,24 @@ export function rankDrivers(
       const reasons: string[] = [];
       let score = (d.status === "available" ? 0 : 1000) + activeCount * 100;
       score += (km ?? 25) * 6; // كل كيلو = 6 نقاط
-      if (km != null && km < 2) reasons.push("قريب من المطعم");
-      if (activeCount === 0) reasons.push("ما عنده طلبات");
+      if (km != null && km < 2) reasons.push(tr("قريب من المطعم"));
+      if (activeCount === 0) reasons.push(tr("ما عنده طلبات"));
       // المركبة: السيارة أفضل للمشاوير الطويلة، الدراجة للقريبة
       const far = (km ?? 0) + (tripKm ?? 0) > 8;
       if (far && isCar(d.vehicle)) {
         score -= 15;
-        reasons.push("سيارة للمسافة الطويلة");
+        reasons.push(tr("سيارة للمسافة الطويلة"));
       } else if (!far && !isCar(d.vehicle)) {
         score -= 8;
-        reasons.push("دراجة للمشوار القريب");
+        reasons.push(tr("دراجة للمشوار القريب"));
       }
       if (avgMinutes != null && avgAll != null) {
         score += (avgMinutes - avgAll) * 1.5;
-        if (avgMinutes < avgAll * 0.9) reasons.push("أسرع من المتوسط");
+        if (avgMinutes < avgAll * 0.9) reasons.push(tr("أسرع من المتوسط"));
       }
       if (rating != null) {
         score -= (rating - 3.5) * 10;
-        if (rating >= 4.5) reasons.push("تقييمه عالي");
+        if (rating >= 4.5) reasons.push(tr("تقييمه عالي"));
       }
       return { driver: d, km, activeCount, score, avgMinutes, rating, reasons };
     })

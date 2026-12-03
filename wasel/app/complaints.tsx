@@ -1,3 +1,4 @@
+import { tr , trDeep } from "../src/i18n";
 import { router, Stack } from "expo-router";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
@@ -7,7 +8,7 @@ import { useStore } from "../src/store";
 import { colors, formatDate } from "../src/theme";
 import type { ComplaintStatus } from "../src/types";
 
-const statusLabel: Record<ComplaintStatus, string> = { open: "جديدة", in_progress: "قيد المتابعة", resolved: "تم الحل" };
+const statusLabel: Record<ComplaintStatus, string> = trDeep({ open: "جديدة", in_progress: "قيد المتابعة", resolved: "تم الحل" });
 const statusColor: Record<ComplaintStatus, string> = { open: colors.danger, in_progress: colors.warning, resolved: colors.success };
 
 /** سجل الشكاوى ومتابعتها */
@@ -24,25 +25,25 @@ export default function Complaints() {
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ title: "الشكاوى" }} />
+      <Stack.Screen options={{ title: tr("الشكاوى") }} />
       <Segmented
         options={[
-          { value: "open", label: `جديدة (${complaints.filter((c) => c.status === "open").length})` },
-          { value: "in_progress", label: "قيد المتابعة" },
-          { value: "resolved", label: "تم الحل" },
-          { value: "all", label: "الكل" },
+          { value: "open", label: tr("جديدة ({0})", complaints.filter((c) => c.status === "open").length) },
+          { value: "in_progress", label: tr("قيد المتابعة") },
+          { value: "resolved", label: tr("تم الحل") },
+          { value: "all", label: tr("الكل") },
         ]}
         value={filter}
         onChange={setFilter}
       />
-      <Button label={adding ? "إخفاء" : "تسجيل شكوى (اتصال هاتفي)"} variant="ghost" icon="add-circle-outline" onPress={() => setAdding(!adding)} />
+      <Button label={adding ? tr("إخفاء") : tr("تسجيل شكوى (اتصال هاتفي)")} variant="ghost" icon="add-circle-outline" onPress={() => setAdding(!adding)} />
       {adding && (
         <Card>
           <Segmented options={Object.entries(complaintCategory).map(([value, label]) => ({ value, label }))} value={cat} onChange={setCat} />
           <View style={{ height: 10 }} />
-          <Field label="نص الشكوى" value={msg} onChangeText={setMsg} multiline />
+          <Field label={tr("نص الشكوى")} value={msg} onChangeText={setMsg} multiline />
           <Button
-            label="حفظ"
+            label={tr("حفظ")}
             onPress={async () => {
               if (!msg.trim()) return;
               if (await addComplaint({ message: msg.trim(), category: cat })) {
@@ -54,7 +55,7 @@ export default function Complaints() {
         </Card>
       )}
 
-      {list.length === 0 && <Empty text="ما فيه شكاوى هنا 👌" icon="happy-outline" />}
+      {list.length === 0 && <Empty text={tr("ما فيه شكاوى هنا 👌")} icon="happy-outline" />}
       {list.map((c) => {
         const o = orders.find((x) => x.id === c.orderId);
         const cust = customers.find((x) => x.id === (c.customerId ?? o?.customerId));
@@ -71,30 +72,30 @@ export default function Complaints() {
             </Row>
             <Text style={[s.text, { marginTop: 8 }]}>{c.message}</Text>
             <Muted style={{ marginTop: 6 }}>
-              {c.source === "customer" ? "📱 من العميل" : "☎️ سجلها موظف"}
-              {o ? ` · طلب #${o.number}` : ""}
+              {c.source === "customer" ? tr("📱 من العميل") : tr("☎️ سجلها موظف")}
+              {o ? tr(" · طلب #{0}", o.number) : ""}
               {cust ? ` · ${cust.name}` : ""}
-              {drv ? ` · السائق ${drv.name}` : ""}
+              {drv ? tr(" · السائق {0}", drv.name) : ""}
             </Muted>
             {c.resolution && !expanded ? <Muted style={{ marginTop: 4, color: colors.success }}>✅ {c.resolution}</Muted> : null}
             {expanded && (
               <View style={{ marginTop: 10 }}>
-                <Field label="الإجراء / الرد" value={reply} onChangeText={setReply} multiline />
+                <Field label={tr("الإجراء / الرد")} value={reply} onChangeText={setReply} multiline />
                 <Row>
                   {c.status !== "in_progress" && c.status !== "resolved" && (
-                    <Button label="قيد المتابعة" variant="outline" onPress={() => updateComplaint(c.id, "in_progress", reply || undefined)} style={{ flex: 1 }} />
+                    <Button label={tr("قيد المتابعة")} variant="outline" onPress={() => updateComplaint(c.id, "in_progress", reply || undefined)} style={{ flex: 1 }} />
                   )}
                   {c.status !== "resolved" ? (
-                    <Button label="تم الحل" onPress={() => updateComplaint(c.id, "resolved", reply || undefined)} style={{ flex: 1 }} />
+                    <Button label={tr("تم الحل")} onPress={() => updateComplaint(c.id, "resolved", reply || undefined)} style={{ flex: 1 }} />
                   ) : (
-                    <Button label="إعادة فتح" variant="outline" onPress={() => updateComplaint(c.id, "open", reply || undefined)} style={{ flex: 1 }} />
+                    <Button label={tr("إعادة فتح")} variant="outline" onPress={() => updateComplaint(c.id, "open", reply || undefined)} style={{ flex: 1 }} />
                   )}
                 </Row>
                 <Row style={{ marginTop: 8 }}>
-                  {o && <Button label="فتح الطلب" variant="ghost" onPress={() => router.push(`/order/${o.id}`)} style={{ flex: 1 }} />}
+                  {o && <Button label={tr("فتح الطلب")} variant="ghost" onPress={() => router.push(`/order/${o.id}`)} style={{ flex: 1 }} />}
                   {drv && (
                     <Button
-                      label="مخالفة للسائق"
+                      label={tr("مخالفة للسائق")}
                       variant="ghost"
                       icon="alert-circle-outline"
                       onPress={() => addViolation(drv.id, "complaint", c.message.slice(0, 120), 1, o?.id)}
@@ -107,7 +108,7 @@ export default function Complaints() {
           </Card>
         );
       })}
-      <Title style={{ marginTop: 8, fontSize: 13, color: colors.muted }}>العملاء يقدرون يرفعون شكوى من رابط تتبع الطلب.</Title>
+      <Title style={{ marginTop: 8, fontSize: 13, color: colors.muted }}>{tr("العملاء يقدرون يرفعون شكوى من رابط تتبع الطلب.")}</Title>
     </ScrollView>
   );
 }

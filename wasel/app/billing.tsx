@@ -1,3 +1,4 @@
+import { trDeep, tr } from "../src/i18n";
 import { Stack, useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { useCallback, useEffect, useState } from "react";
@@ -11,7 +12,7 @@ import { colors, F, formatDate, formatMoney } from "../src/theme";
 import type { BillingCycle, Invoice, Plan } from "../src/types";
 
 const stateColor = { trialing: colors.info, active: colors.success, grace: colors.warning, expired: colors.danger };
-const invoiceStatus = { pending: ["بانتظار الدفع", colors.warning], paid: ["مدفوعة", colors.success], failed: ["فشل الدفع", colors.danger], cancelled: ["ملغية", colors.muted] } as const;
+const invoiceStatus = trDeep({ pending: ["بانتظار الدفع", colors.warning], paid: ["مدفوعة", colors.success], failed: ["فشل الدفع", colors.danger], cancelled: ["ملغية", colors.muted] } as const);
 
 const toInvoice = (r: any): Invoice => ({
   id: r.id,
@@ -60,10 +61,10 @@ export default function Billing() {
   // رجوع من بوابة الدفع (wasel://billing?status=paid)
   useEffect(() => {
     if (params.status === "paid") {
-      notify("✅ تم الدفع", "شكراً لك! تم تفعيل اشتراكك.");
+      notify(tr("✅ تم الدفع"), tr("شكراً لك! تم تفعيل اشتراكك."));
       refresh();
       load();
-    } else if (params.status === "failed" || params.status === "error") notify("ما تم الدفع", "العملية ما اكتملت. تقدر تحاول مرة ثانية.");
+    } else if (params.status === "failed" || params.status === "error") notify(tr("ما تم الدفع"), tr("العملية ما اكتملت. تقدر تحاول مرة ثانية."));
   }, [params.status, refresh, load]);
 
   const verify = async (invoiceId: string, quiet = false) => {
@@ -71,23 +72,23 @@ export default function Billing() {
     const { data, error } = await supabase.functions.invoke("billing", { body: { action: "verify", invoice: invoiceId } });
     setBusy(null);
     if (error) {
-      if (!quiet) notify("خطأ", "ما قدرنا نتحقق من الدفع الحين. حاول بعد شوي.");
+      if (!quiet) notify(tr("خطأ"), tr("ما قدرنا نتحقق من الدفع الحين. حاول بعد شوي."));
       return;
     }
     if (data?.status === "paid") {
-      notify("✅ تم الدفع", "تم تفعيل اشتراكك.");
+      notify(tr("✅ تم الدفع"), tr("تم تفعيل اشتراكك."));
       await refresh();
-    } else if (!quiet) notify("ما وصل الدفع", "الفاتورة للحين ما انْدفعت.");
+    } else if (!quiet) notify(tr("ما وصل الدفع"), tr("الفاتورة للحين ما انْدفعت."));
     load();
   };
 
   const manualInvoice = async (plan: PaidPlan) => {
     const { data, error } = await supabase.rpc("billing_create_invoice", { p_plan: plan, p_cycle: cycle, p_method: "manual" });
-    if (error) return notify("خطأ", error.message.includes("plan not available") ? "باقة المؤسسات تحتاج سعر خاص من فريق واصل." : error.message);
+    if (error) return notify(tr("خطأ"), error.message.includes("plan not available") ? tr("باقة المؤسسات تحتاج سعر خاص من فريق واصل.") : error.message);
     if (!data) return load();
     notify(
-      "🧾 تم إصدار الفاتورة",
-      `فاتورة رقم ${data.number} بمبلغ ${formatMoney(Number(data.amount))}.\nحوّل المبلغ واكتب رقم الفاتورة في ملاحظة التحويل، وراح يتفعّل اشتراكك أول ما يتأكد فريق واصل من الدفع.`
+      tr("🧾 تم إصدار الفاتورة"),
+      tr("فاتورة رقم {0} بمبلغ {1}.\nحوّل المبلغ واكتب رقم الفاتورة في ملاحظة التحويل، وراح يتفعّل اشتراكك أول ما يتأكد فريق واصل من الدفع.", data.number, formatMoney(Number(data.amount)))
     );
     load();
   };
@@ -100,12 +101,12 @@ export default function Billing() {
       // بوابة الدفع مو مفعّلة للحين ← فاتورة تحويل بنكي
       const body = await (error as any)?.context?.json?.().catch(() => null);
       if (body?.error === "not_configured") return manualInvoice(plan);
-      return notify("ما نجح", body?.error?.includes?.("plan not available") ? "باقة المؤسسات تحتاج سعر خاص من فريق واصل." : "ما قدرنا نفتح صفحة الدفع. حاول مرة ثانية.");
+      return notify(tr("ما نجح"), body?.error?.includes?.("plan not available") ? tr("باقة المؤسسات تحتاج سعر خاص من فريق واصل.") : tr("ما قدرنا نفتح صفحة الدفع. حاول مرة ثانية."));
     }
     if (Platform.OS === "web") {
       window.open(data.url, "_blank");
       setBusy(null);
-      notify("صفحة الدفع", "كمّل الدفع في الصفحة الجديدة، وبعدها اضغط «تحقق من الدفع» على الفاتورة.");
+      notify(tr("صفحة الدفع"), tr("كمّل الدفع في الصفحة الجديدة، وبعدها اضغط «تحقق من الدفع» على الفاتورة."));
       load();
       return;
     }
@@ -118,7 +119,7 @@ export default function Billing() {
   if (!isAdmin)
     return (
       <View style={[s.screen, s.content]}>
-        <Muted>الاشتراك والفواتير لمالك الشركة ومديرها فقط.</Muted>
+        <Muted>{tr("الاشتراك والفواتير لمالك الشركة ومديرها فقط.")}</Muted>
       </View>
     );
 
@@ -129,34 +130,34 @@ export default function Billing() {
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content} refreshControl={<RefreshControl refreshing={loading} onRefresh={load} />}>
-      <Stack.Screen options={{ title: "الاشتراك والفواتير" }} />
+      <Stack.Screen options={{ title: tr("الاشتراك والفواتير") }} />
 
       <Card style={{ borderColor: stateColor[st], borderWidth: 1.5 }}>
         <Row>
-          <Title style={{ marginBottom: 0 }}>باقتك: {planLabel[company.plan]}</Title>
+          <Title style={{ marginBottom: 0 }}>{tr("باقتك:")}{" "}{planLabel[company.plan]}</Title>
           <Badge label={stateLabel[st]} color={stateColor[st]} />
         </Row>
         <Text style={[s.text, { marginTop: 8 }]}>
-          {st === "trialing" && `باقي ${left} يوم على نهاية التجربة المجانية (حد أقصى 5 سائقين، وكل المزايا مفتوحة).`}
-          {st === "active" && `اشتراك ${cycleLabel[company.billingCycle]} فعّال لين ${formatDate(new Date(company.paidUntil!).getTime())} (باقي ${left} يوم).`}
-          {st === "grace" && `انتهى اشتراكك! باقي ${left} يوم مهلة قبل ما يتوقف استقبال الطلبات الجديدة.`}
-          {st === "expired" && "الاشتراك منتهي: تقدر تشوف بياناتك بس ما تقدر تضيف طلبات جديدة لين تجدّد."}
+          {st === "trialing" && tr("باقي {0} يوم على نهاية التجربة المجانية (حد أقصى 5 سائقين، وكل المزايا مفتوحة).", left)}
+          {st === "active" && tr("اشتراك {0} فعّال لين {1} (باقي {2} يوم).", cycleLabel[company.billingCycle], formatDate(new Date(company.paidUntil!).getTime()), left)}
+          {st === "grace" && tr("انتهى اشتراكك! باقي {0} يوم مهلة قبل ما يتوقف استقبال الطلبات الجديدة.", left)}
+          {st === "expired" && tr("الاشتراك منتهي: تقدر تشوف بياناتك بس ما تقدر تضيف طلبات جديدة لين تجدّد.")}
         </Text>
-        {prices && <Muted style={{ marginTop: 4 }}>عدد السائقين الحالي: {prices.drivers}</Muted>}
+        {prices && <Muted style={{ marginTop: 4 }}>{tr("عدد السائقين الحالي:")}{" "}{prices.drivers}</Muted>}
       </Card>
 
       {pending && (
         <Card style={{ backgroundColor: colors.warningBg, borderColor: colors.warningBorder }}>
           <Text style={s.bold}>
-            🧾 فاتورة #{pending.number} بانتظار الدفع: {formatMoney(pending.amount)}
+            {tr("🧾 فاتورة #")}{pending.number}{" "}{tr("بانتظار الدفع:")}{" "}{formatMoney(pending.amount)}
           </Text>
           <Muted style={{ marginTop: 4 }}>
-            {planLabel[pending.plan]} · {cycleLabel[pending.cycle]} · {pending.method === "manual" ? "تحويل بنكي (يتأكد منه فريق واصل)" : "دفع إلكتروني"}
+            {planLabel[pending.plan]} · {cycleLabel[pending.cycle]} · {pending.method === "manual" ? tr("تحويل بنكي (يتأكد منه فريق واصل)") : tr("دفع إلكتروني")}
           </Muted>
           <Row style={{ gap: 8, marginTop: 8 }}>
             {pending.method === "gateway" && pending.paymentUrl && (
               <Button
-                label="كمّل الدفع"
+                label={tr("كمّل الدفع")}
                 icon="card-outline"
                 style={{ flex: 1 }}
                 onPress={async () => {
@@ -169,7 +170,7 @@ export default function Billing() {
               />
             )}
             {pending.method === "gateway" && (
-              <Button label="تحقق من الدفع" variant="outline" style={{ flex: 1 }} disabled={busy === "verify-" + pending.id} onPress={() => verify(pending.id)} />
+              <Button label={tr("تحقق من الدفع")} variant="outline" style={{ flex: 1 }} disabled={busy === "verify-" + pending.id} onPress={() => verify(pending.id)} />
             )}
           </Row>
         </Card>
@@ -177,8 +178,8 @@ export default function Billing() {
 
       <Segmented
         options={[
-          { value: "monthly", label: "شهري" },
-          { value: "yearly", label: "سنوي (شهرين مجاناً)" },
+          { value: "monthly", label: tr("شهري") },
+          { value: "yearly", label: tr("سنوي (شهرين مجاناً)") },
         ]}
         value={cycle}
         onChange={setCycle}
@@ -193,15 +194,15 @@ export default function Billing() {
               <Title style={{ marginBottom: 0 }}>
                 {planLabel[plan]} {plan === "pro" && "⭐"}
               </Title>
-              {current && <Badge label="باقتك" color={colors.success} />}
+              {current && <Badge label={tr("باقتك")} color={colors.success} />}
             </Row>
             <Text style={{ fontSize: 22, fontFamily: F.bold, color: colors.primary, marginVertical: 6, textAlign: "right" }}>
-              {p != null ? `${formatMoney(p)} / ${cycle === "monthly" ? "شهر" : "سنة"}` : "سعر خاص"}
+              {p != null ? tr("{0} / {1}", formatMoney(p), cycle === "monthly" ? tr("شهر") : tr("سنة")) : tr("سعر خاص")}
             </Text>
             <Muted style={{ marginBottom: 6 }}>
-              {plan === "basic" && "12 د.ك حتى 10 سائقين + 1 د.ك لكل سائق إضافي"}
-              {plan === "pro" && "2 د.ك لكل سائق (أقل شي 25 د.ك)"}
-              {plan === "enterprise" && "للشركات الكبيرة: تواصل معنا لسعر خاص"}
+              {plan === "basic" && tr("12 د.ك حتى 10 سائقين + 1 د.ك لكل سائق إضافي")}
+              {plan === "pro" && tr("2 د.ك لكل سائق (أقل شي 25 د.ك)")}
+              {plan === "enterprise" && tr("للشركات الكبيرة: تواصل معنا لسعر خاص")}
             </Muted>
             {planFeatures[plan].map((f) => (
               <Text key={f} style={[s.text, { marginBottom: 2 }]}>
@@ -211,22 +212,22 @@ export default function Billing() {
             {p != null ? (
               <View style={{ gap: 8, marginTop: 10 }}>
                 <Button
-                  label={busy === plan ? "جاري فتح صفحة الدفع..." : current ? "تجديد / تمديد" : "اشترك وادفع (كي نت / بطاقة)"}
+                  label={busy === plan ? tr("جاري فتح صفحة الدفع...") : current ? tr("تجديد / تمديد") : tr("اشترك وادفع (كي نت / بطاقة)")}
                   icon="card-outline"
                   disabled={!!busy}
                   onPress={() => pay(plan)}
                 />
-                <Button label="فاتورة تحويل بنكي" variant="ghost" disabled={!!busy} onPress={() => manualInvoice(plan)} />
+                <Button label={tr("فاتورة تحويل بنكي")} variant="ghost" disabled={!!busy} onPress={() => manualInvoice(plan)} />
               </View>
             ) : (
-              <Muted style={{ marginTop: 8 }}>كلّم فريق واصل وراح نحدد لك سعر يناسب حجم شركتك.</Muted>
+              <Muted style={{ marginTop: 8 }}>{tr("كلّم فريق واصل وراح نحدد لك سعر يناسب حجم شركتك.")}</Muted>
             )}
           </Card>
         );
       })}
 
-      <Title style={{ marginTop: 8 }}>الفواتير</Title>
-      {invoices.length === 0 && <Muted>ما فيه فواتير للحين.</Muted>}
+      <Title style={{ marginTop: 8 }}>{tr("الفواتير")}</Title>
+      {invoices.length === 0 && <Muted>{tr("ما فيه فواتير للحين.")}</Muted>}
       {invoices.map((i) => (
         <Card key={i.id}>
           <Row>
@@ -236,8 +237,8 @@ export default function Billing() {
             <Badge label={invoiceStatus[i.status][0]} color={invoiceStatus[i.status][1]} />
           </Row>
           <Muted style={{ marginTop: 4 }}>
-            {planLabel[i.plan]} · {cycleLabel[i.cycle]} · {i.drivers} سائق · {formatDate(new Date(i.createdAt).getTime())}
-            {i.periodEnd ? ` · لين ${formatDate(new Date(i.periodEnd).getTime())}` : ""}
+            {planLabel[i.plan]} · {cycleLabel[i.cycle]} · {i.drivers}{" "}{tr("سائق ·")}{" "}{formatDate(new Date(i.createdAt).getTime())}
+            {i.periodEnd ? tr(" · لين {0}", formatDate(new Date(i.periodEnd).getTime())) : ""}
           </Muted>
         </Card>
       ))}

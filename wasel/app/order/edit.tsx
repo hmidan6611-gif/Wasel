@@ -1,3 +1,4 @@
+import { tr } from "../../src/i18n";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
@@ -25,13 +26,13 @@ export default function EditOrder() {
   const [payment, setPayment] = useState<PaymentMethod>(order?.paymentMethod ?? "cash");
   const [saving, setSaving] = useState(false);
 
-  if (!order) return <Empty text="الطلب غير موجود" />;
+  if (!order) return <Empty text={tr("الطلب غير موجود")} />;
 
   const save = async () => {
-    if (!items.trim()) return notify("ناقص", "اكتب محتوى الطلب.");
-    if (!(parseAmount(amount) > 0)) return notify("ناقص", "اكتب قيمة الطلب.");
+    if (!items.trim()) return notify(tr("ناقص"), tr("اكتب محتوى الطلب."));
+    if (!(parseAmount(amount) > 0)) return notify(tr("ناقص"), tr("اكتب قيمة الطلب."));
     const addrErr = addressError(addr, loc);
-    if (addrErr) return notify("العنوان ناقص", addrErr);
+    if (addrErr) return notify(tr("العنوان ناقص"), addrErr);
     const point = parseLatLng(loc);
     setSaving(true);
     const ok = await editOrder(order.id, {
@@ -52,34 +53,34 @@ export default function EditOrder() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-        <Stack.Screen options={{ title: `تعديل طلب #${order.number}` }} />
-        <Title>المطعم</Title>
+        <Stack.Screen options={{ title: tr("تعديل طلب #{0}", order.number) }} />
+        <Title>{tr("المطعم")}</Title>
         <PickList
           options={restaurants.map((r) => ({ value: r.id, label: r.name, sub: r.address }))}
           value={restaurantId}
           onChange={setRestaurantId}
-          placeholder="ابحث عن مطعم"
+          placeholder={tr("ابحث عن مطعم")}
         />
         <View style={{ height: 16 }} />
-        <Title>عنوان التوصيل</Title>
+        <Title>{tr("عنوان التوصيل")}</Title>
         <AddressForm value={addr} onChange={setAddr} loc={loc} onLoc={setLoc} />
-        <Field label="محتوى الطلب" value={items} onChangeText={setItems} multiline />
+        <Field label={tr("محتوى الطلب")} value={items} onChangeText={setItems} multiline />
         <View style={{ flexDirection: "row", gap: 10 }}>
           <View style={{ flex: 1 }}>
-            <Field label="قيمة الطلب (د.ك)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
+            <Field label={tr("قيمة الطلب (د.ك)")} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
           </View>
           <View style={{ flex: 1 }}>
-            <Field label="رسوم التوصيل (د.ك)" value={fee} onChangeText={setFee} keyboardType="decimal-pad" />
+            <Field label={tr("رسوم التوصيل (د.ك)")} value={fee} onChangeText={setFee} keyboardType="decimal-pad" />
           </View>
         </View>
-        <Field label="ملاحظات" value={notes} onChangeText={setNotes} />
+        <Field label={tr("ملاحظات")} value={notes} onChangeText={setNotes} />
         {order.status !== "delivered" && (
           <>
-            <Title>طريقة الدفع</Title>
+            <Title>{tr("طريقة الدفع")}</Title>
             <Segmented
               options={[
-                { value: "cash", label: `💵 كاش عند الاستلام${parseAmount(amount) > 0 ? ` (${formatMoney(parseAmount(amount) + parseAmount(fee))})` : ""}` },
-                { value: "paid", label: "💳 مدفوع مسبقاً" },
+                { value: "cash", label: tr("💵 كاش عند الاستلام") + (parseAmount(amount) > 0 ? ` (${formatMoney(parseAmount(amount) + parseAmount(fee))})` : "") },
+                { value: "paid", label: tr("💳 مدفوع مسبقاً") },
               ]}
               value={payment}
               onChange={setPayment}
@@ -87,7 +88,7 @@ export default function EditOrder() {
             <View style={{ height: 12 }} />
           </>
         )}
-        <Button label={saving ? "جاري الحفظ..." : "حفظ التعديلات"} icon="checkmark" onPress={save} disabled={saving} />
+        <Button label={saving ? tr("جاري الحفظ...") : tr("حفظ التعديلات")} icon="checkmark" onPress={save} disabled={saving} />
       </ScrollView>
     </KeyboardAvoidingView>
   );

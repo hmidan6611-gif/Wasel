@@ -1,3 +1,4 @@
+import { tr } from "../../src/i18n";
 import { hasPro } from "../../src/billing";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
@@ -70,14 +71,14 @@ export default function NewOrder() {
 
   const save = async () => {
     if (saving) return;
-    if (!restaurantId) return notify("ناقص", "أضف مطعم أول من تبويب العملاء والمطاعم.");
-    if (!items.trim()) return notify("ناقص", "اكتب محتوى الطلب.");
-    if (!(parseAmount(amount) > 0)) return notify("ناقص", "اكتب قيمة الطلب.");
+    if (!restaurantId) return notify(tr("ناقص"), tr("أضف مطعم أول من تبويب العملاء والمطاعم."));
+    if (!items.trim()) return notify(tr("ناقص"), tr("اكتب محتوى الطلب."));
+    if (!(parseAmount(amount) > 0)) return notify(tr("ناقص"), tr("اكتب قيمة الطلب."));
     const addrErr = addressError(addr, loc);
-    if (addrErr) return notify("العنوان ناقص", addrErr);
+    if (addrErr) return notify(tr("العنوان ناقص"), addrErr);
     const address = finalAddress(addr, loc);
-    if (newCustomer && (!cName.trim() || !cPhone.trim())) return notify("ناقص", "اكتب اسم العميل ورقم هاتفه.");
-    if (!newCustomer && !customerId) return notify("ناقص", "اختر العميل.");
+    if (newCustomer && (!cName.trim() || !cPhone.trim())) return notify(tr("ناقص"), tr("اكتب اسم العميل ورقم هاتفه."));
+    if (!newCustomer && !customerId) return notify(tr("ناقص"), tr("اختر العميل."));
 
     setSaving(true);
     let cid = customerId;
@@ -131,13 +132,13 @@ export default function NewOrder() {
       <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
         {source && (
           <View style={[s.card, { backgroundColor: colors.primaryLight, borderColor: colors.primaryLight }]}>
-            <Text style={s.bold}>🔁 إعادة طلب #{source.number}</Text>
+            <Text style={s.bold}>{tr("🔁 إعادة طلب #")}{source.number}</Text>
           </View>
         )}
 
-        <Title>المطعم</Title>
+        <Title>{tr("المطعم")}</Title>
         {restaurants.length === 0 ? (
-          <Muted>ما فيه مطاعم. أضف مطعم أول.</Muted>
+          <Muted>{tr("ما فيه مطاعم. أضف مطعم أول.")}</Muted>
         ) : restaurants.length <= 6 ? (
           <Segmented options={restaurants.map((r) => ({ value: r.id, label: r.name }))} value={restaurantId} onChange={setRestaurantId} />
         ) : (
@@ -145,16 +146,16 @@ export default function NewOrder() {
             options={restaurants.map((r) => ({ value: r.id, label: r.name, sub: r.address }))}
             value={restaurantId}
             onChange={setRestaurantId}
-            placeholder="ابحث عن مطعم"
+            placeholder={tr("ابحث عن مطعم")}
           />
         )}
 
         <View style={{ height: 16 }} />
-        <Title>العميل</Title>
+        <Title>{tr("العميل")}</Title>
         <Segmented
           options={[
-            ...(customers.length ? [{ value: "existing", label: "عميل موجود" }] : []),
-            { value: "new", label: "عميل جديد" },
+            ...(customers.length ? [{ value: "existing", label: tr("عميل موجود") }] : []),
+            { value: "new", label: tr("عميل جديد") },
           ]}
           value={newCustomer ? "new" : "existing"}
           onChange={(v) => setNewCustomer(v === "new")}
@@ -162,52 +163,52 @@ export default function NewOrder() {
         <View style={{ height: 10 }} />
         {newCustomer ? (
           <>
-            <Field label="رقم الهاتف" value={cPhone} onChangeText={setCPhone} keyboardType="phone-pad" placeholder="مثال: 99999999" />
+            <Field label={tr("رقم الهاتف")} value={cPhone} onChangeText={setCPhone} keyboardType="phone-pad" placeholder={tr("مثال: 99999999")} />
             {phoneMatch && (
               <Pressable onPress={() => switchToExisting(phoneMatch.id)} style={[s.card, { borderColor: colors.warning, backgroundColor: colors.warningBg }]}>
-                <Text style={[s.bold, { color: colors.warning }]}>الرقم مسجّل باسم «{phoneMatch.name}»</Text>
-                <Muted style={{ marginTop: 2 }}>اضغط هنا لاستخدام العميل الموجود ({phoneMatch.address})</Muted>
+                <Text style={[s.bold, { color: colors.warning }]}>{tr("الرقم مسجّل باسم «")}{phoneMatch.name}»</Text>
+                <Muted style={{ marginTop: 2 }}>{tr("اضغط هنا لاستخدام العميل الموجود (")}{phoneMatch.address})</Muted>
               </Pressable>
             )}
-            <Field label="اسم العميل" value={cName} onChangeText={setCName} />
+            <Field label={tr("اسم العميل")} value={cName} onChangeText={setCName} />
           </>
         ) : (
-          <PickList options={customerOptions} value={customerId} onChange={pickCustomer} placeholder="ابحث بالاسم أو رقم الهاتف" />
+          <PickList options={customerOptions} value={customerId} onChange={pickCustomer} placeholder={tr("ابحث بالاسم أو رقم الهاتف")} />
         )}
 
         <View style={{ height: 16 }} />
-        <Title>عنوان التوصيل</Title>
+        <Title>{tr("عنوان التوصيل")}</Title>
         <AddressForm value={addr} onChange={setAddr} loc={loc} onLoc={setLoc} />
-        <Field label="محتوى الطلب" value={items} onChangeText={setItems} multiline placeholder="مثال: 2 شاورما + بطاطا" />
+        <Field label={tr("محتوى الطلب")} value={items} onChangeText={setItems} multiline placeholder={tr("مثال: 2 شاورما + بطاطا")} />
         <View style={{ flexDirection: "row", gap: 10 }}>
           <View style={{ flex: 1 }}>
-            <Field label="قيمة الطلب (د.ك)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0.000" />
+            <Field label={tr("قيمة الطلب (د.ك)")} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0.000" />
           </View>
           <View style={{ flex: 1 }}>
-            <Field label="رسوم التوصيل (د.ك)" value={fee} onChangeText={setFee} keyboardType="decimal-pad" />
+            <Field label={tr("رسوم التوصيل (د.ك)")} value={fee} onChangeText={setFee} keyboardType="decimal-pad" />
           </View>
         </View>
-        <Field label="ملاحظات (اختياري)" value={notes} onChangeText={setNotes} />
-        <Title>طريقة الدفع</Title>
+        <Field label={tr("ملاحظات (اختياري)")} value={notes} onChangeText={setNotes} />
+        <Title>{tr("طريقة الدفع")}</Title>
         <Segmented
           options={[
-            { value: "cash", label: `💵 كاش عند الاستلام${parseAmount(amount) > 0 ? ` (${formatMoney(parseAmount(amount) + parseAmount(fee))})` : ""}` },
-            { value: "paid", label: "💳 مدفوع مسبقاً" },
+            { value: "cash", label: tr("💵 كاش عند الاستلام") + (parseAmount(amount) > 0 ? ` (${formatMoney(parseAmount(amount) + parseAmount(fee))})` : "") },
+            { value: "paid", label: tr("💳 مدفوع مسبقاً") },
           ]}
           value={payment}
           onChange={setPayment}
         />
         <View style={{ height: 12 }} />
 
-        <Title>السائق</Title>
+        <Title>{tr("السائق")}</Title>
         <Pressable onPress={() => (pro ? setDriverId("auto") : router.push("/billing"))} style={[s.pickRow, driverId === "auto" && s.pickRowActive, !pro && { opacity: 0.6 }]}>
           <View style={{ flex: 1 }}>
-            <Text style={s.text}>⚡ اختيار تلقائي ذكي{pro && ranked[0] ? ` (${ranked[0].driver.name})` : ""}</Text>
-            <Muted>{pro ? "حسب المسافة، ضغط العمل، نوع المركبة، السرعة والتقييم" : "⭐ ضمن الباقة الاحترافية"}</Muted>
+            <Text style={s.text}>{tr("⚡ اختيار تلقائي ذكي")}{pro && ranked[0] ? ` (${ranked[0].driver.name})` : ""}</Text>
+            <Muted>{pro ? tr("حسب المسافة، ضغط العمل، نوع المركبة، السرعة والتقييم") : tr("⭐ ضمن الباقة الاحترافية")}</Muted>
           </View>
         </Pressable>
         <Pressable onPress={() => setDriverId("none")} style={[s.pickRow, driverId === "none" && s.pickRowActive]}>
-          <Text style={[s.text, { flex: 1 }]}>تعيين لاحقاً</Text>
+          <Text style={[s.text, { flex: 1 }]}>{tr("تعيين لاحقاً")}</Text>
         </Pressable>
         {ranked.slice(0, 6).map((r, i) => (
           <Pressable key={r.driver.id} onPress={() => setDriverId(r.driver.id)} style={[s.pickRow, driverId === r.driver.id && s.pickRowActive]}>
@@ -217,8 +218,8 @@ export default function NewOrder() {
                 {r.driver.name}
               </Text>
               <Muted>
-                {r.km != null ? `${formatKm(r.km)} من المطعم · ~${etaMinutes(r.km)} د` : "الموقع غير معروف"}
-                {r.activeCount ? ` · معه ${r.activeCount} طلب` : ""}
+                {r.km != null ? tr("{0} من المطعم · ~{1} د", formatKm(r.km), etaMinutes(r.km)) : tr("الموقع غير معروف")}
+                {r.activeCount ? tr(" · معه {0} طلب", r.activeCount) : ""}
                 {r.rating != null ? ` · ${r.rating.toFixed(1)}★` : ""}
               </Muted>
               {r.reasons.length > 0 && <Muted style={{ color: colors.success }}>{r.reasons.join(" · ")}</Muted>}
@@ -226,13 +227,13 @@ export default function NewOrder() {
             <Badge label={driverStatusLabel[r.driver.status]} color={driverStatusColor[r.driver.status]} />
           </Pressable>
         ))}
-        {ranked.length === 0 && <Muted style={{ marginTop: 6 }}>ما فيه سائق متصل الحين.</Muted>}
+        {ranked.length === 0 && <Muted style={{ marginTop: 6 }}>{tr("ما فيه سائق متصل الحين.")}</Muted>}
 
         <View style={[s.card, { marginTop: 20 }]}>
-          <Text style={s.muted}>الإجمالي على العميل</Text>
+          <Text style={s.muted}>{tr("الإجمالي على العميل")}</Text>
           <Text style={[s.bold, { fontSize: 22 }]}>{formatMoney(total)}</Text>
         </View>
-        <Button label={saving ? "جاري الحفظ..." : "حفظ الطلب"} icon="checkmark" onPress={save} disabled={saving} />
+        <Button label={saving ? tr("جاري الحفظ...") : tr("حفظ الطلب")} icon="checkmark" onPress={save} disabled={saving} />
       </ScrollView>
     </KeyboardAvoidingView>
   );

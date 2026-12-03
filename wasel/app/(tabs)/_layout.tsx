@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Link, Tabs } from "expo-router";
 import { Pressable, View } from "react-native";
 import { usePermissions } from "../../src/auth";
-import { t } from "../../src/i18n";
+import { t, tr } from "../../src/i18n";
 import { colors, F } from "../../src/theme";
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -50,11 +50,11 @@ export default function TabsLayout() {
         ),
       }}
     >
-      <Tabs.Screen name="index" options={{ ...tab("الرئيسية", "home-outline", m), headerTitle: "واصل" }} />
-      <Tabs.Screen name="orders" options={tab("الطلبات", "receipt-outline", m)} />
-      <Tabs.Screen name="drivers" options={tab("السائقين", "bicycle-outline", m)} />
-      <Tabs.Screen name="partners" options={{ ...tab("العملاء", "people-outline", m), headerTitle: "العملاء والمطاعم" }} />
-      <Tabs.Screen name="reports" options={tab("التقارير", "bar-chart-outline", m)} />
+      <Tabs.Screen name="index" options={{ ...tab(tr("الرئيسية"), "home-outline", m), headerTitle: tr("واصل") }} />
+      <Tabs.Screen name="orders" options={tab(tr("الطلبات"), "receipt-outline", m)} />
+      <Tabs.Screen name="drivers" options={tab(tr("السائقين"), "bicycle-outline", m)} />
+      <Tabs.Screen name="partners" options={{ ...tab(tr("العملاء"), "people-outline", m), headerTitle: tr("العملاء والمطاعم") }} />
+      <Tabs.Screen name="reports" options={tab(tr("التقارير"), "bar-chart-outline", m)} />
       <Tabs.Screen name="my" options={{ ...tab(t("tab_my"), "navigate-outline", !m), headerTitle: t("tab_my") }} />
       <Tabs.Screen name="record" options={{ ...tab(t("tab_record"), "wallet-outline", !m), headerTitle: t("tab_record") }} />
     </Tabs>

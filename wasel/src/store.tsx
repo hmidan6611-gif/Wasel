@@ -5,7 +5,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { Platform } from "react-native";
 import { toCompany, useAuth } from "./auth";
 import { notify } from "./confirm";
-import { t } from "./i18n";
+import { t, tr } from "./i18n";
 import { registerPushToken, showNotification } from "./notifications";
 import { makeSeed } from "./seed";
 import { supabase } from "./supabase";
@@ -370,13 +370,13 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         upsertLocal("events", ev);
         if (ev.type === "rejected" && !isDriverRole) {
           const o = dataRef.current.orders.find((x) => x.id === ev.orderId);
-          local(`⚠️ السائق رفض طلب #${o?.number ?? ""}`, ev.note || "يحتاج تعيين سائق ثاني", ev.orderId);
+          local(tr("⚠️ السائق رفض طلب #{0}", o?.number ?? ""), (ev.note && tr(ev.note)) || tr("يحتاج تعيين سائق ثاني"), ev.orderId);
         }
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "complaints" }, (p) => {
         if (p.eventType === "DELETE") return removeLocal("complaints", (p.old as { id: string }).id);
         const c = toComplaint(p.new);
-        if (p.eventType === "INSERT" && c.source === "customer") local("📣 شكوى جديدة من عميل", c.message.slice(0, 100), c.orderId);
+        if (p.eventType === "INSERT" && c.source === "customer") local(tr("📣 شكوى جديدة من عميل"), c.message.slice(0, 100), c.orderId);
         upsertLocal("complaints", c);
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "ratings" }, (p) => upsertLocal("ratings", toRating(p.new), "orderId"))
@@ -739,7 +739,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   // طلبات تجريبية لآخر 14 يوم عشان تبان التقارير (تحتاج مطاعم وعملاء وسائقين)
   const addDemoOrders = useCallback(async () => {
     const { restaurants: rs, customers: cs, drivers: ds } = dataRef.current;
-    if (!rs.length || !cs.length || !ds.length) return notify("ناقص", "أضف البيانات التجريبية (مطاعم وعملاء وسائقين) أول.");
+    if (!rs.length || !cs.length || !ds.length) return notify(tr("ناقص"), tr("أضف البيانات التجريبية (مطاعم وعملاء وسائقين) أول."));
     const pick = <T,>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
     const menu = ["2 شاورما دجاج + بطاطا", "برجر لحم + بيبسي", "بيتزا وسط مارغريتا", "مجبوس دجاج", "سلطة سيزر + عصير", "4 فلافل + حمص"];
     const rows = Array.from({ length: 60 }, () => {

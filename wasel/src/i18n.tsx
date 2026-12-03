@@ -1,10 +1,11 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { Platform } from "react-native";
+import { TR } from "./tr";
 
 /**
  * لغات تطبيق السائق: أغلب السائقين في الكويت وافدين، فالتطبيق يدعم لغتهم.
- * الترجمة تشمل كل شاشات السائق وتسجيل الدخول. شاشات الإدارة تبقى بالعربي.
+ * الترجمة تشمل كل الشاشات: نصوص t() بالمفاتيح، ونصوص الشاشات العربية بـ tr() من src/tr.ts. رسائل العميل تبقى عربي (inArabic).
  * اللغة تنحفظ على الجهاز.
  */
 export type Lang = "ar" | "en" | "ur" | "hi" | "bn";
@@ -471,6 +472,29 @@ type Ctx = { lang: Lang; chosen: boolean; setLang: (l: Lang) => void };
 const LangCtx = createContext<Ctx>({ lang: "ar", chosen: true, setLang: () => {} });
 
 /** يحمّل اللغة المحفوظة، ويعيد رسم التطبيق كامل لما تتغير */
+// ===== ترجمة النصوص العربية المكتوبة مباشرة في الشاشات =====
+// tr("نص عربي {0}", x): يرجع ترجمة النص للغة الحالية من TR (src/tr.ts)، ولو ما فيه ترجمة يرجع العربي.
+export function tr(ar: string, ...args: unknown[]): string {
+  let out = ar;
+  if (current !== "ar") {
+    const row = TR[ar];
+    if (row) out = row[ORDER.indexOf(current) - 1] || ar;
+  }
+  return args.length ? out.replace(/\{(\d+)\}/g, (_, i) => String(args[+i] ?? "")) : out;
+}
+
+/** خريطة/قائمة نصوص ثابتة على مستوى الملف: تترجم وقت القراءة (مو وقت التحميل) */
+export function trDeep<T>(v: T): T {
+  if (typeof v === "string") return v;
+  if (!v || typeof v !== "object") return v;
+  return new Proxy(v as object, {
+    get(o, k, r) {
+      const x = Reflect.get(o, k, r);
+      return typeof x === "string" ? tr(x) : x && typeof x === "object" ? trDeep(x) : x;
+    },
+  }) as T;
+}
+
 export function LangProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<{ lang: Lang; chosen: boolean } | null>(null);
   useEffect(() => {

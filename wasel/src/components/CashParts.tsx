@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Modal, Pressable, Text, View } from "react-native";
-import { t } from "../i18n";
+import { t, tr } from "../i18n";
 import { colors, F, formatDate, formatMoney } from "../theme";
 import type { CashBalance, CashSettlement } from "../types";
 import { formatDuration, minutesSince, parseAmount } from "../utils";
@@ -34,15 +34,15 @@ export function SettleModal({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={s.backdrop} onPress={onClose}>
         <Pressable style={[s.card, { width: "92%", maxWidth: 460, padding: 18 }]} onPress={() => {}}>
-          <Text style={s.title}>💵 استلام كاش من {driverName}</Text>
-          <Muted style={{ marginBottom: 10 }}>المستحق عليه الحين: {formatMoney(due)}</Muted>
-          <Field label="المبلغ المستلم (د.ك)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0.000" />
-          <Field label="ملاحظة (اختياري)" value={note} onChangeText={setNote} placeholder="مثلاً: تسليم نهاية الدوام" />
-          {value > due + 0.0005 && due >= 0 && <Muted style={{ color: colors.warning, marginBottom: 8 }}>المبلغ أكبر من المستحق، والفرق ينحسب رصيد للسائق.</Muted>}
+          <Text style={s.title}>{tr("💵 استلام كاش من")}{" "}{driverName}</Text>
+          <Muted style={{ marginBottom: 10 }}>{tr("المستحق عليه الحين:")}{" "}{formatMoney(due)}</Muted>
+          <Field label={tr("المبلغ المستلم (د.ك)")} value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0.000" />
+          <Field label={tr("ملاحظة (اختياري)")} value={note} onChangeText={setNote} placeholder={tr("مثلاً: تسليم نهاية الدوام")} />
+          {value > due + 0.0005 && due >= 0 && <Muted style={{ color: colors.warning, marginBottom: 8 }}>{tr("المبلغ أكبر من المستحق، والفرق ينحسب رصيد للسائق.")}</Muted>}
           <View style={s.row}>
-            <Button label="رجوع" variant="ghost" onPress={onClose} style={{ flex: 1 }} />
+            <Button label={tr("رجوع")} variant="ghost" onPress={onClose} style={{ flex: 1 }} />
             <Button
-              label={busy ? "جاري الحفظ..." : "تأكيد الاستلام"}
+              label={busy ? tr("جاري الحفظ...") : tr("تأكيد الاستلام")}
               disabled={busy || !(value > 0)}
               onPress={async () => {
                 setBusy(true);
@@ -95,7 +95,7 @@ export function CashSummary({ balance, limit, onSettle }: { balance?: CashBalanc
           </Muted>
         </>
       )}
-      {onSettle && <Button label="استلام كاش من السائق" icon="cash-outline" onPress={onSettle} style={{ marginTop: 10 }} />}
+      {onSettle && <Button label={tr("استلام كاش من السائق")} icon="cash-outline" onPress={onSettle} style={{ marginTop: 10 }} />}
     </Card>
   );
 }
@@ -111,7 +111,7 @@ export function SettlementRow({ item, driverName, onDelete }: { item: CashSettle
         <Text style={s.muted}>{formatDate(item.createdAt)}</Text>
       </Row>
       {item.note && <Muted style={{ marginTop: 4 }}>{item.note}</Muted>}
-      {onDelete && <Button label="حذف (تصحيح خطأ)" variant="ghost" onPress={onDelete} style={{ marginTop: 4, paddingVertical: 6 }} />}
+      {onDelete && <Button label={tr("حذف (تصحيح خطأ)")} variant="ghost" onPress={onDelete} style={{ marginTop: 4, paddingVertical: 6 }} />}
     </Card>
   );
 }

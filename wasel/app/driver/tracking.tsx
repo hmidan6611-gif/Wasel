@@ -1,3 +1,4 @@
+import { tr } from "../../src/i18n";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ScrollView } from "react-native";
@@ -20,14 +21,14 @@ export default function Tracking() {
   if (drivers.length === 0)
     return (
       <ScrollView style={s.screen} contentContainerStyle={s.content}>
-        <Muted>ما فيه سائقين. أضف سائق أول.</Muted>
-        <Button label="إضافة سائق" onPress={() => router.replace("/driver/new")} style={{ marginTop: 12 }} />
+        <Muted>{tr("ما فيه سائقين. أضف سائق أول.")}</Muted>
+        <Button label={tr("إضافة سائق")} onPress={() => router.replace("/driver/new")} style={{ marginTop: 12 }} />
       </ScrollView>
     );
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content}>
-      <Title>أنا السائق:</Title>
+      <Title>{tr("أنا السائق:")}</Title>
       <Segmented
         options={drivers.map((d) => ({ value: d.id, label: d.name }))}
         value={driverId}
@@ -38,7 +39,7 @@ export default function Tracking() {
         }}
       />
       <Muted style={{ marginVertical: 8 }}>
-        {myDriverId === driverId ? "🔔 هذا الجهاز مربوط بهذا السائق وتوصله تنبيهات طلباته." : "اختر اسمك عشان توصلك تنبيهات طلباتك."}
+        {myDriverId === driverId ? tr("🔔 هذا الجهاز مربوط بهذا السائق وتوصله تنبيهات طلباته.") : tr("اختر اسمك عشان توصلك تنبيهات طلباتك.")}
       </Muted>
       {driverId ? <DriverWork driverId={driverId} /> : null}
     </ScrollView>

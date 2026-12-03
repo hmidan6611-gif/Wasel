@@ -3,7 +3,7 @@ import { useState } from "react";
 import { DriverWork } from "../../src/components/DriverWork";
 import { Card, Muted, OfflineBanner, s, Title } from "../../src/components/ui";
 import { LanguagePicker } from "../../src/components/LanguagePicker";
-import { t, useLang } from "../../src/i18n";
+import { t, useLang, tr } from "../../src/i18n";
 import { useStore } from "../../src/store";
 
 export default function MyWork() {
@@ -28,7 +28,7 @@ export default function MyWork() {
       <OfflineBanner online={online} onRetry={reload} />
       {!chosen && (
         <Card>
-          <Title style={{ textAlign: "center" }}>🌐 اختر لغتك · Choose your language</Title>
+          <Title style={{ textAlign: "center" }}>{tr("🌐 اختر لغتك · Choose your language")}</Title>
           <LanguagePicker />
         </Card>
       )}

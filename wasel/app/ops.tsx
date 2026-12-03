@@ -1,3 +1,4 @@
+import { trDeep, tr } from "../src/i18n";
 import { router, Stack } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
@@ -13,12 +14,12 @@ import { formatDuration, minutesSince, rankDrivers } from "../src/utils";
 
 const columns: OrderStatus[] = ["new", "assigned", "picked"];
 const levelColor = { late: colors.danger, high: colors.warning, medium: "#CA8A04", ok: colors.success };
-const levelLabel = { late: "متأخر", high: "متوقع يتأخر", medium: "انتبه", ok: "" };
+const levelLabel = trDeep({ late: "متأخر", high: "متوقع يتأخر", medium: "انتبه", ok: "" });
 
 /** غرفة العمليات المباشرة: كل شي يتحدث لحظياً */
 export default function OpsRoomGate() {
   return (
-    <ProGate feature="غرفة العمليات المباشرة">
+    <ProGate feature={tr("غرفة العمليات المباشرة")}>
       <OpsRoom />
     </ProGate>
   );
@@ -50,7 +51,7 @@ function OpsRoom() {
     setBusy(true);
     const n = await autoAssignAll();
     setBusy(false);
-    notify("التوزيع الذكي", n ? `تم توزيع ${n} طلب على أنسب السائقين.` : "ما فيه طلبات أو سائقين متاحين.");
+    notify(tr("التوزيع الذكي"), n ? tr("تم توزيع {0} طلب على أنسب السائقين.", n) : tr("ما فيه طلبات أو سائقين متاحين."));
   };
 
   return (
@@ -68,14 +69,14 @@ function OpsRoom() {
         />
       }
     >
-      <Stack.Screen options={{ title: "غرفة العمليات" }} />
+      <Stack.Screen options={{ title: tr("غرفة العمليات") }} />
 
       <Card style={{ borderColor: health.color, borderWidth: 2 }}>
         <Row>
-          <Title style={{ marginBottom: 0 }}>❤️ مؤشر صحة الشركة</Title>
+          <Title style={{ marginBottom: 0 }}>{tr("❤️ مؤشر صحة الشركة")}</Title>
           <Text style={{ fontSize: 26, fontFamily: F.bold, color: health.color }}>{health.score || "-"}</Text>
         </Row>
-        <Muted style={{ marginBottom: 8 }}>{health.grade} · آخر 7 أيام</Muted>
+        <Muted style={{ marginBottom: 8 }}>{health.grade}{" "}{tr("· آخر 7 أيام")}</Muted>
         {health.parts.map((p) => (
           <View key={p.key} style={{ marginTop: 6 }}>
             <Row>
@@ -95,15 +96,15 @@ function OpsRoom() {
       </Card>
 
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-        <StatCard label="طلبات نشطة" value={active.length} icon="flash-outline" />
-        <StatCard label="متأخرة / متوقع تتأخر" value={`${risks.filter((r) => r.level === "late").length} / ${risks.filter((r) => r.level === "high").length}`} icon="alarm-outline" color={colors.danger} />
-        <StatCard label="سائقين فاضين" value={`${idle.length}/${drivers.filter((d) => d.status !== "offline").length}`} icon="bicycle-outline" color={colors.purple} />
-        <StatCard label="متوسط التوصيل اليوم" value={avgToday ? formatDuration(avgToday) : "-"} icon="speedometer-outline" color={colors.success} />
+        <StatCard label={tr("طلبات نشطة")} value={active.length} icon="flash-outline" />
+        <StatCard label={tr("متأخرة / متوقع تتأخر")} value={`${risks.filter((r) => r.level === "late").length} / ${risks.filter((r) => r.level === "high").length}`} icon="alarm-outline" color={colors.danger} />
+        <StatCard label={tr("سائقين فاضين")} value={`${idle.length}/${drivers.filter((d) => d.status !== "offline").length}`} icon="bicycle-outline" color={colors.purple} />
+        <StatCard label={tr("متوسط التوصيل اليوم")} value={avgToday ? formatDuration(avgToday) : "-"} icon="speedometer-outline" color={colors.success} />
       </View>
 
       {waiting.length > 0 && (
         <Button
-          label={busy ? "جاري التوزيع..." : `⚡ وزّع ${waiting.length} طلب منتظر تلقائياً`}
+          label={busy ? tr("جاري التوزيع...") : tr("⚡ وزّع {0} طلب منتظر تلقائياً", waiting.length)}
           onPress={dispatchAll}
           disabled={busy}
           style={{ marginBottom: 12 }}
@@ -112,7 +113,7 @@ function OpsRoom() {
 
       {anomalies.length > 0 && (
         <Card style={{ borderColor: colors.danger, backgroundColor: colors.dangerBg }}>
-          <Title>🚨 تنبيهات الأداء</Title>
+          <Title>{tr("🚨 تنبيهات الأداء")}</Title>
           {anomalies.map((a, i) => (
             <Pressable key={i} disabled={!a.driverId} onPress={() => a.driverId && router.push(`/driver/${a.driverId}`)} style={{ paddingVertical: 5 }}>
               <Text style={[s.bold, { color: a.severity === "high" ? colors.danger : colors.warning }]}>{a.title}</Text>
@@ -124,7 +125,7 @@ function OpsRoom() {
 
       {risks.length > 0 && (
         <Card>
-          <Title>⏳ توقع التأخير</Title>
+          <Title>{tr("⏳ توقع التأخير")}</Title>
           {risks.slice(0, 10).map((r) => {
             const best = r.order.status === "new" ? rankDrivers(drivers, orders, restaurants.find((x) => x.id === r.order.restaurantId), undefined, ratings)[0] : undefined;
             return (
@@ -135,7 +136,7 @@ function OpsRoom() {
                     <Badge label={levelLabel[r.level]} color={levelColor[r.level]} />
                   </Row>
                   <Muted>
-                    مضى {r.elapsed} د · المتوقع {r.expectedTotal} د (الحد {company.slaMinutes}) · {r.reason}
+                    {tr("مضى")}{" "}{r.elapsed}{" "}{tr("د · المتوقع")}{" "}{r.expectedTotal}{" "}{tr("د (الحد")}{" "}{company.slaMinutes}) · {r.reason}
                   </Muted>
                 </Pressable>
                 {best && <Button label={best.driver.name.split(" ")[0]} icon="flash-outline" onPress={() => assignDriver(r.order.id, best.driver.id)} style={{ paddingVertical: 8, paddingHorizontal: 10 }} />}
@@ -145,11 +146,11 @@ function OpsRoom() {
         </Card>
       )}
 
-      <Title>🗺️ الخريطة المباشرة</Title>
+      <Title>{tr("🗺️ الخريطة المباشرة")}</Title>
       <DriversMap drivers={drivers} restaurants={restaurants} height={300} />
       <View style={{ height: 14 }} />
 
-      <Title>📋 لوحة الطلبات</Title>
+      <Title>{tr("📋 لوحة الطلبات")}</Title>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
         {columns.map((st) => {
           const list = active.filter((o) => o.status === st).sort((a, b) => a.createdAt - b.createdAt);
@@ -168,7 +169,7 @@ function OpsRoom() {
         })}
       </ScrollView>
 
-      <Title style={{ marginTop: 16 }}>🛵 السائقين</Title>
+      <Title style={{ marginTop: 16 }}>{tr("🛵 السائقين")}</Title>
       {drivers
         .filter((d) => d.status !== "offline")
         .map((d) => {
@@ -178,17 +179,17 @@ function OpsRoom() {
               <Row>
                 <Text style={s.bold}>{d.name}</Text>
                 <Row>
-                  <Muted>{load} طلب</Muted>
+                  <Muted>{load}{" "}{tr("طلب")}</Muted>
                   <Badge label={driverStatusLabel[d.status]} color={driverStatusColor[d.status]} />
                 </Row>
               </Row>
               <Muted style={{ marginTop: 2 }}>
-                {d.vehicle} · آخر موقع قبل {formatDuration(minutesSince(d.lastSeen))}
+                {tr(d.vehicle)}{" "}{tr("· آخر موقع قبل")}{" "}{formatDuration(minutesSince(d.lastSeen))}
               </Muted>
             </Card>
           );
         })}
-      {drivers.every((d) => d.status === "offline") && <Muted>ما فيه سائق متصل.</Muted>}
+      {drivers.every((d) => d.status === "offline") && <Muted>{tr("ما فيه سائق متصل.")}</Muted>}
     </ScrollView>
   );
 }
@@ -210,8 +211,8 @@ function MiniOrder({ o, risk, driverName, place, customer }: { o: Order; risk?: 
         {place ?? "-"} ← {customer ?? o.address.replace(/\s*🔗\s*\S+/g, "")}
       </Text>
       <Text style={[s.muted, { color: driverName ? colors.text : colors.danger }]} numberOfLines={1}>
-        🛵 {driverName ?? "بدون سائق"}
-        {o.status === "assigned" && !o.acceptedAt ? " · ينتظر القبول" : ""}
+        🛵 {driverName ?? tr("بدون سائق")}
+        {o.status === "assigned" && !o.acceptedAt ? tr(" · ينتظر القبول") : ""}
       </Text>
     </Pressable>
   );

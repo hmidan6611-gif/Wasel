@@ -1,3 +1,4 @@
+import { tr } from "../../src/i18n";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
@@ -71,26 +72,26 @@ export default function Partners() {
           <View style={{ marginBottom: 8 }}>
             <Segmented
               options={[
-                { value: "customers", label: `العملاء (${customers.length})` },
-                { value: "restaurants", label: `المطاعم (${restaurants.length})` },
+                { value: "customers", label: tr("العملاء ({0})", customers.length) },
+                { value: "restaurants", label: tr("المطاعم ({0})", restaurants.length) },
               ]}
               value={tab}
               onChange={setTab}
             />
             <View style={{ height: 10 }} />
-            <Field label="بحث" placeholder="الاسم، الهاتف أو العنوان" value={q} onChangeText={setQ} />
+            <Field label={tr("بحث")} placeholder={tr("الاسم، الهاتف أو العنوان")} value={q} onChangeText={setQ} />
             <Segmented
               options={[
-                { value: "orders", label: "الأكثر طلباً" },
-                { value: "recent", label: "الأحدث" },
-                { value: "name", label: "الاسم" },
+                { value: "orders", label: tr("الأكثر طلباً") },
+                { value: "recent", label: tr("الأحدث") },
+                { value: "name", label: tr("الاسم") },
               ]}
               value={sort}
               onChange={setSort}
             />
           </View>
         }
-        ListEmptyComponent={<Empty text={q ? "ما فيه نتائج" : tab === "customers" ? "ما فيه عملاء" : "ما فيه مطاعم"} icon="people-outline" />}
+        ListEmptyComponent={<Empty text={q ? tr("ما فيه نتائج") : tab === "customers" ? tr("ما فيه عملاء") : tr("ما فيه مطاعم")} icon="people-outline" />}
         renderItem={({ item: p }) => {
           const st = stats.get(p.id);
           return (
@@ -104,15 +105,15 @@ export default function Partners() {
                   <Row style={{ justifyContent: "flex-start", marginTop: 6 }}>
                     <Ionicons name="receipt-outline" size={14} color={colors.muted} />
                     <Text style={s.muted}>
-                      {st?.count ?? 0} طلب{st?.last ? ` · آخر طلب ${timeAgo(st.last)}` : ""}
+                      {st?.count ?? 0}{" "}{tr("طلب")}{st?.last ? tr(" · آخر طلب {0}", timeAgo(st.last)) : ""}
                     </Text>
                   </Row>
                 </View>
                 <Row>
                   {tab === "customers" && (
-                    <IconButton icon="logo-whatsapp" color="#16A34A" bg={colors.successBg} onPress={() => Linking.openURL(whatsappUrl(p.phone))} label="واتساب" />
+                    <IconButton icon="logo-whatsapp" color="#16A34A" bg={colors.successBg} onPress={() => Linking.openURL(whatsappUrl(p.phone))} label={tr("واتساب")} />
                   )}
-                  <IconButton icon="call" onPress={() => Linking.openURL(`tel:${p.phone}`)} label="اتصال" />
+                  <IconButton icon="call" onPress={() => Linking.openURL(`tel:${p.phone}`)} label={tr("اتصال")} />
                 </Row>
               </Row>
             </Card>

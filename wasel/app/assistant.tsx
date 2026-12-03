@@ -1,3 +1,4 @@
+import { tr } from "../src/i18n";
 import { router, Stack } from "expo-router";
 import { useMemo, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
@@ -7,6 +8,7 @@ import { askAssistant, managementInsights } from "../src/insights";
 import { useStore } from "../src/store";
 import { colors, F } from "../src/theme";
 
+// قيم تنحفظ بالعربي، والعرض يترجم
 const suggestions = ["شنو وضع الشركة؟", "الطلبات المتأخرة", "أرباح الشهر", "أفضل سائق هالأسبوع", "مين أنسب سائق الحين؟", "الشكاوى", "الإلغاءات اليوم", "المخالفات", "كم طلب اليوم؟"];
 
 type Msg = { from: "me" | "bot"; text: string };
@@ -14,7 +16,7 @@ type Msg = { from: "me" | "bot"; text: string };
 /** المساعد الذكي للإدارة: ملخص تلقائي + أسئلة بلغة عادية */
 export default function AssistantGate() {
   return (
-    <ProGate feature="المساعد الذكي">
+    <ProGate feature={tr("المساعد الذكي")}>
       <Assistant />
     </ProGate>
   );
@@ -37,10 +39,10 @@ function Assistant() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <Stack.Screen options={{ title: "المساعد الذكي" }} />
+      <Stack.Screen options={{ title: tr("المساعد الذكي") }} />
       <ScrollView ref={scroll} style={s.screen} contentContainerStyle={[s.content, { paddingBottom: 20 }]} keyboardShouldPersistTaps="handled">
         <Card style={{ backgroundColor: colors.purpleBg, borderColor: colors.purpleBorder }}>
-          <Title style={{ color: colors.purple }}>✨ ملخص الحين</Title>
+          <Title style={{ color: colors.purple }}>{tr("✨ ملخص الحين")}</Title>
           {insights.map((i, k) => (
             <View key={k} style={{ marginBottom: 8 }}>
               <Text style={s.text}>
@@ -58,7 +60,7 @@ function Assistant() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>
           {suggestions.map((t) => (
             <Pressable key={t} onPress={() => ask(t)} style={s.chip}>
-              <Text style={s.chipText}>{t}</Text>
+              <Text style={s.chipText}>{tr(t)}</Text>
             </Pressable>
           ))}
         </ScrollView>
@@ -85,13 +87,13 @@ function Assistant() {
         <TextInput
           value={q}
           onChangeText={setQ}
-          placeholder="اسأل عن الطلبات، السائقين، الأرباح..."
+          placeholder={tr("اسأل عن الطلبات، السائقين، الأرباح...")}
           placeholderTextColor={colors.placeholder}
           onSubmitEditing={() => ask(q)}
           returnKeyType="send"
           style={[s.input, { flex: 1 }]}
         />
-        <Button label="اسأل" icon="send" onPress={() => ask(q)} />
+        <Button label={tr("اسأل")} icon="send" onPress={() => ask(q)} />
       </View>
     </KeyboardAvoidingView>
   );

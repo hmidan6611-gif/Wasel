@@ -1,3 +1,4 @@
+import { tr } from "../src/i18n";
 import * as Clipboard from "expo-clipboard";
 import { Stack } from "expo-router";
 import { useEffect, useState } from "react";
@@ -34,96 +35,96 @@ export default function CompanySettings() {
     const slaN = Math.round(parseAmount(sla));
     const shareN = parseAmount(share);
     const restN = parseAmount(restPct);
-    if (!name.trim()) return notify("ناقص", "اكتب اسم الشركة.");
-    if (slaN < 10 || slaN > 240) return notify("وقت التوصيل", "اكتب رقم بين 10 و 240 دقيقة.");
-    if (shareN > 100 || restN > 100) return notify("النسبة", "النسبة لازم تكون من 0 إلى 100.");
+    if (!name.trim()) return notify(tr("ناقص"), tr("اكتب اسم الشركة."));
+    if (slaN < 10 || slaN > 240) return notify(tr("وقت التوصيل"), tr("اكتب رقم بين 10 و 240 دقيقة."));
+    if (shareN > 100 || restN > 100) return notify(tr("النسبة"), tr("النسبة لازم تكون من 0 إلى 100."));
     const limitN = cashLimit.trim() ? parseAmount(cashLimit) : 0;
-    if (!(limitN >= 0)) return notify("حد الكاش", "اكتب مبلغ صحيح (0 = بدون حد).");
+    if (!(limitN >= 0)) return notify(tr("حد الكاش"), tr("اكتب مبلغ صحيح (0 = بدون حد)."));
     setBusy(true);
     const ok = await updateCompany({ name: name.trim(), support_phone: support.trim(), sla_minutes: slaN, driver_share_pct: shareN, restaurant_commission_pct: restN, cash_limit: limitN });
     setBusy(false);
     if (ok) {
       await refresh();
-      notify("تم الحفظ", "إعدادات الشركة تحدثت.");
+      notify(tr("تم الحفظ"), tr("إعدادات الشركة تحدثت."));
     }
   };
 
   const newCode = () =>
-    confirm("رمز دعوة جديد", "الرمز القديم بيوقف. تكمل؟", async () => {
+    confirm(tr("رمز دعوة جديد"), tr("الرمز القديم بيوقف. تكمل؟"), async () => {
       const code = Math.random().toString(16).slice(2, 8).toUpperCase();
       if (await updateCompany({ invite_code: code })) refresh();
     });
 
-  const invite = `انضم لشركة «${company.name}» في تطبيق واصل 📍\nسجّل حساب جديد واختر "الانضمام لشركة" واكتب الرمز: ${company.inviteCode}`;
+  const invite = tr("انضم لشركة «{0}» في تطبيق واصل 📍\nسجّل حساب جديد واختر \"الانضمام لشركة\" واكتب الرمز: {1}", company.name, company.inviteCode);
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ title: "إعدادات الشركة" }} />
+      <Stack.Screen options={{ title: tr("إعدادات الشركة") }} />
 
       <Card style={{ backgroundColor: colors.primaryLight, borderColor: colors.primaryLight }}>
-        <Muted>رمز الدعوة للموظفين والسائقين</Muted>
+        <Muted>{tr("رمز الدعوة للموظفين والسائقين")}</Muted>
         <Text style={{ fontSize: 32, fontFamily: F.bold, letterSpacing: 4, color: colors.primaryDark, textAlign: "left" }}>{company.inviteCode}</Text>
         <Row style={{ marginTop: 8 }}>
-          <Button label="مشاركة" icon="share-social-outline" onPress={() => Share.share({ message: invite })} style={{ flex: 1 }} />
+          <Button label={tr("مشاركة")} icon="share-social-outline" onPress={() => Share.share({ message: invite })} style={{ flex: 1 }} />
           <Button
-            label="نسخ"
+            label={tr("نسخ")}
             variant="outline"
             icon="copy-outline"
             onPress={async () => {
               await Clipboard.setStringAsync(company.inviteCode);
-              notify("تم النسخ", company.inviteCode);
+              notify(tr("تم النسخ"), company.inviteCode);
             }}
             style={{ flex: 1 }}
           />
         </Row>
-        <Button label="توليد رمز جديد" variant="ghost" onPress={newCode} />
+        <Button label={tr("توليد رمز جديد")} variant="ghost" onPress={newCode} />
       </Card>
 
       <Card>
-        <Title>بيانات الشركة</Title>
-        <Field label="اسم الشركة" value={name} onChangeText={setName} />
-        <Field label="رقم خدمة العملاء (يظهر للعميل والسائق)" value={support} onChangeText={setSupport} keyboardType="phone-pad" />
-        <Field label="الحد الأقصى لوقت التوصيل (دقيقة) — بعده الطلب متأخر" value={sla} onChangeText={setSla} keyboardType="number-pad" />
+        <Title>{tr("بيانات الشركة")}</Title>
+        <Field label={tr("اسم الشركة")} value={name} onChangeText={setName} />
+        <Field label={tr("رقم خدمة العملاء (يظهر للعميل والسائق)")} value={support} onChangeText={setSupport} keyboardType="phone-pad" />
+        <Field label={tr("الحد الأقصى لوقت التوصيل (دقيقة) — بعده الطلب متأخر")} value={sla} onChangeText={setSla} keyboardType="number-pad" />
       </Card>
 
       <Card>
-        <Title>العمولات</Title>
-        <Field label="نصيب السائق من رسوم التوصيل (%)" value={share} onChangeText={setShare} keyboardType="decimal-pad" />
-        <Field label="عمولة الشركة من قيمة طلبات المطاعم (%)" value={restPct} onChangeText={setRestPct} keyboardType="decimal-pad" />
-        <Muted>تقدر تحدد نسبة خاصة لكل سائق أو مطعم من صفحة التعديل.</Muted>
+        <Title>{tr("العمولات")}</Title>
+        <Field label={tr("نصيب السائق من رسوم التوصيل (%)")} value={share} onChangeText={setShare} keyboardType="decimal-pad" />
+        <Field label={tr("عمولة الشركة من قيمة طلبات المطاعم (%)")} value={restPct} onChangeText={setRestPct} keyboardType="decimal-pad" />
+        <Muted>{tr("تقدر تحدد نسبة خاصة لكل سائق أو مطعم من صفحة التعديل.")}</Muted>
       </Card>
 
       <Card>
-        <Title>💵 تحصيل الكاش</Title>
-        <Field label="حد الكاش عند السائق (د.ك) — بعده يوصلك تنبيه" value={cashLimit} onChangeText={setCashLimit} keyboardType="decimal-pad" placeholder="0 = بدون حد" />
+        <Title>{tr("💵 تحصيل الكاش")}</Title>
+        <Field label={tr("حد الكاش عند السائق (د.ك) — بعده يوصلك تنبيه")} value={cashLimit} onChangeText={setCashLimit} keyboardType="decimal-pad" placeholder={tr("0 = بدون حد")} />
         <Toggle
-          label="السائق يخصم نصيبه من الكاش"
-          hint="لو مفعّل، السائق ياخذ نصيبه من رسوم التوصيل من الكاش اللي معه ويسلّم الباقي. ينطبق على الطلبات اللي تتسلم بعد التفعيل."
+          label={tr("السائق يخصم نصيبه من الكاش")}
+          hint={tr("لو مفعّل، السائق ياخذ نصيبه من رسوم التوصيل من الكاش اللي معه ويسلّم الباقي. ينطبق على الطلبات اللي تتسلم بعد التفعيل.")}
           value={company.cashDeductShare}
           onChange={(v) => toggle("cash_deduct_share", v)}
         />
       </Card>
 
-      <Button label={busy ? "جاري الحفظ..." : "حفظ"} icon="save-outline" onPress={save} disabled={busy} style={{ marginBottom: 14 }} />
+      <Button label={busy ? tr("جاري الحفظ...") : tr("حفظ")} icon="save-outline" onPress={save} disabled={busy} style={{ marginBottom: 14 }} />
 
       <Card>
-        <Title>الصلاحيات وإثبات التسليم</Title>
+        <Title>{tr("الصلاحيات وإثبات التسليم")}</Title>
         <Toggle
-          label="السائق لازم يقبل الطلب"
-          hint="الطلب يوصل للسائق كعرض، يقبله أو يرفضه (والرفض ينسجل بسجله)."
+          label={tr("السائق لازم يقبل الطلب")}
+          hint={tr("الطلب يوصل للسائق كعرض، يقبله أو يرفضه (والرفض ينسجل بسجله).")}
           value={company.requireDriverAccept}
           onChange={(v) => toggle("require_driver_accept", v)}
         />
         <Toggle
-          label="رمز تأكيد العميل (OTP) إلزامي"
-          hint="ما يتسلّم الطلب إلا برمز 4 أرقام يعطيه العميل للسائق."
+          label={tr("رمز تأكيد العميل (OTP) إلزامي")}
+          hint={tr("ما يتسلّم الطلب إلا برمز 4 أرقام يعطيه العميل للسائق.")}
           value={company.requireOtp}
           onChange={(v) => toggle("require_otp", v)}
         />
-        <Toggle label="تصوير الطلب إلزامي عند التسليم" hint="السائق يصوّر الطلب عند الباب كإثبات." value={company.requirePhoto} onChange={(v) => toggle("require_photo", v)} />
+        <Toggle label={tr("تصوير الطلب إلزامي عند التسليم")} hint={tr("السائق يصوّر الطلب عند الباب كإثبات.")} value={company.requirePhoto} onChange={(v) => toggle("require_photo", v)} />
         <Toggle
-          label="التوزيع التلقائي"
-          hint="أي طلب جديد بدون سائق يتعيّن تلقائياً لأنسب سائق (المسافة، الضغط، المركبة، السرعة)."
+          label={tr("التوزيع التلقائي")}
+          hint={tr("أي طلب جديد بدون سائق يتعيّن تلقائياً لأنسب سائق (المسافة، الضغط، المركبة، السرعة).")}
           value={company.autoAssign}
           onChange={(v) => toggle("auto_assign", v)}
         />

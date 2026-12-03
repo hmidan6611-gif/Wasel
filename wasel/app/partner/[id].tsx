@@ -1,3 +1,4 @@
+import { tr } from "../../src/i18n";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Linking, ScrollView, Text, View } from "react-native";
 import { OrderCard } from "../../src/components/OrderCard";
@@ -13,7 +14,7 @@ export default function PartnerDetails() {
   const isRestaurant = type === "restaurant";
   const { customers, restaurants, orders, removeCustomer, removeRestaurant } = useStore();
   const p = (isRestaurant ? restaurants : customers).find((x) => x.id === id);
-  if (!p) return <Empty text="غير موجود" />;
+  if (!p) return <Empty text={tr("غير موجود")} />;
 
   const list = orders
     .filter((o) => (isRestaurant ? o.restaurantId : o.customerId) === p.id)
@@ -42,40 +43,40 @@ export default function PartnerDetails() {
             <Muted>{p.address}</Muted>
           </View>
           <Row>
-            <IconButton icon="logo-whatsapp" color="#16A34A" bg={colors.successBg} onPress={() => Linking.openURL(whatsappUrl(p.phone))} label="واتساب" />
-            <IconButton icon="call" onPress={() => Linking.openURL(`tel:${p.phone}`)} label="اتصال" />
+            <IconButton icon="logo-whatsapp" color="#16A34A" bg={colors.successBg} onPress={() => Linking.openURL(whatsappUrl(p.phone))} label={tr("واتساب")} />
+            <IconButton icon="call" onPress={() => Linking.openURL(`tel:${p.phone}`)} label={tr("اتصال")} />
           </Row>
         </Row>
       </Card>
 
       <View style={{ flexDirection: "row", gap: 10 }}>
         <Card style={{ flex: 1 }}>
-          <Muted>الطلبات</Muted>
+          <Muted>{tr("الطلبات")}</Muted>
           <Text style={[s.bold, { fontSize: 20 }]}>{list.length}</Text>
         </Card>
         <Card style={{ flex: 1 }}>
-          <Muted>{isRestaurant ? "المبيعات" : "إجمالي المشتريات"}</Muted>
+          <Muted>{isRestaurant ? tr("المبيعات") : tr("إجمالي المشتريات")}</Muted>
           <Text style={[s.bold, { fontSize: 16 }]}>{formatMoney(total)}</Text>
         </Card>
         <Card style={{ flex: 1 }}>
-          <Muted>متوسط الطلب</Muted>
+          <Muted>{tr("متوسط الطلب")}</Muted>
           <Text style={[s.bold, { fontSize: 16 }]}>{formatMoney(avg)}</Text>
         </Card>
       </View>
-      {last && <Muted style={{ marginBottom: 6 }}>آخر طلب: {formatDate(last.createdAt)}</Muted>}
-      {favorite && <Muted style={{ marginBottom: 12 }}>⭐ الطلب المتكرر: {favorite}</Muted>}
+      {last && <Muted style={{ marginBottom: 6 }}>{tr("آخر طلب:")}{" "}{formatDate(last.createdAt)}</Muted>}
+      {favorite && <Muted style={{ marginBottom: 12 }}>{tr("⭐ الطلب المتكرر:")}{" "}{favorite}</Muted>}
 
       <Row style={{ marginBottom: 14 }}>
         {!isRestaurant && (
           <Button
-            label="طلب جديد له"
+            label={tr("طلب جديد له")}
             icon="add-circle-outline"
             onPress={() => router.push({ pathname: "/order/new", params: { customerId: p.id } })}
             style={{ flex: 1 }}
           />
         )}
         <Button
-          label="تعديل"
+          label={tr("تعديل")}
           icon="create-outline"
           variant="outline"
           onPress={() => router.push({ pathname: "/partner/new", params: { id: p.id, type: isRestaurant ? "restaurant" : "customer" } })}
@@ -83,19 +84,19 @@ export default function PartnerDetails() {
         />
       </Row>
 
-      <Title>سجل الطلبات</Title>
-      {list.length === 0 ? <Muted>ما فيه طلبات.</Muted> : list.slice(0, 50).map((o) => <OrderCard key={o.id} order={o} />)}
+      <Title>{tr("سجل الطلبات")}</Title>
+      {list.length === 0 ? <Muted>{tr("ما فيه طلبات.")}</Muted> : list.slice(0, 50).map((o) => <OrderCard key={o.id} order={o} />)}
 
       <View style={{ height: 20 }} />
       <Button
-        label="حذف"
+        label={tr("حذف")}
         variant="ghost"
         icon="trash-outline"
         onPress={() =>
-          confirm("حذف", `تبي تحذف "${p.name}"؟ الطلبات القديمة تبقى بس بدون اسم.`, async () => {
+          confirm(tr("حذف"), tr("تبي تحذف \"{0}\"؟ الطلبات القديمة تبقى بس بدون اسم.", p.name), async () => {
             await (isRestaurant ? removeRestaurant(p.id) : removeCustomer(p.id));
             router.back();
-          }, "حذف")
+          }, tr("حذف"))
         }
       />
     </ScrollView>

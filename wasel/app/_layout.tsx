@@ -5,7 +5,7 @@ import { useState } from "react";
 import { I18nManager, Platform, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "../src/auth";
-import { LangProvider, t } from "../src/i18n";
+import { LangProvider, t, tr } from "../src/i18n";
 import { InactiveScreen, LoginScreen, OnboardingScreen, PendingScreen } from "../src/components/LoginScreen";
 import { PlatformPanel } from "../src/components/PlatformPanel";
 import { TrackOrder } from "../src/components/TrackOrder";
@@ -63,7 +63,7 @@ function Gate() {
         email={staff.email}
         footer={
           isPlatformAdmin ? (
-            <Button label="🛡️ لوحة إدارة منصة واصل" variant="outline" onPress={() => setShowPlatform(true)} style={{ marginTop: 12 }} />
+            <Button label={tr("🛡️ لوحة إدارة منصة واصل")} variant="outline" onPress={() => setShowPlatform(true)} style={{ marginTop: 12 }} />
           ) : undefined
         }
       />
@@ -88,24 +88,24 @@ function Gate() {
     <DataProvider key={session.user.id + company.id}>
       <Stack screenOptions={header()}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="order/new" options={{ title: "طلب جديد", presentation: "modal" }} />
+        <Stack.Screen name="order/new" options={{ title: tr("طلب جديد"), presentation: "modal" }} />
         <Stack.Screen name="order/[id]" options={{ title: t("title_order_details") }} />
-        <Stack.Screen name="order/edit" options={{ title: "تعديل الطلب", presentation: "modal" }} />
-        <Stack.Screen name="driver/new" options={{ title: "إضافة سائق", presentation: "modal" }} />
-        <Stack.Screen name="driver/[id]" options={{ title: "السائق" }} />
-        <Stack.Screen name="driver/tracking" options={{ title: "وضع السائق" }} />
+        <Stack.Screen name="order/edit" options={{ title: tr("تعديل الطلب"), presentation: "modal" }} />
+        <Stack.Screen name="driver/new" options={{ title: tr("إضافة سائق"), presentation: "modal" }} />
+        <Stack.Screen name="driver/[id]" options={{ title: tr("السائق") }} />
+        <Stack.Screen name="driver/tracking" options={{ title: tr("وضع السائق") }} />
         <Stack.Screen name="driver/deliver" options={{ title: t("title_deliver"), presentation: "modal" }} />
-        <Stack.Screen name="partner/new" options={{ title: "إضافة", presentation: "modal" }} />
-        <Stack.Screen name="partner/[id]" options={{ title: "التفاصيل" }} />
+        <Stack.Screen name="partner/new" options={{ title: tr("إضافة"), presentation: "modal" }} />
+        <Stack.Screen name="partner/[id]" options={{ title: tr("التفاصيل") }} />
         <Stack.Screen name="settings" options={{ title: t("title_settings") }} />
-        <Stack.Screen name="company" options={{ title: "إعدادات الشركة" }} />
-        <Stack.Screen name="complaints" options={{ title: "الشكاوى" }} />
-        <Stack.Screen name="ops" options={{ title: "غرفة العمليات" }} />
-        <Stack.Screen name="assistant" options={{ title: "المساعد الذكي" }} />
-        <Stack.Screen name="cash" options={{ title: "تحصيل الكاش" }} />
-        <Stack.Screen name="billing" options={{ title: "الاشتراك والفواتير" }} />
-        <Stack.Screen name="platform" options={{ title: "منصة واصل" }} />
-        <Stack.Screen name="track/[token]" options={{ title: "تتبع الطلب" }} />
+        <Stack.Screen name="company" options={{ title: tr("إعدادات الشركة") }} />
+        <Stack.Screen name="complaints" options={{ title: tr("الشكاوى") }} />
+        <Stack.Screen name="ops" options={{ title: tr("غرفة العمليات") }} />
+        <Stack.Screen name="assistant" options={{ title: tr("المساعد الذكي") }} />
+        <Stack.Screen name="cash" options={{ title: tr("تحصيل الكاش") }} />
+        <Stack.Screen name="billing" options={{ title: tr("الاشتراك والفواتير") }} />
+        <Stack.Screen name="platform" options={{ title: tr("منصة واصل") }} />
+        <Stack.Screen name="track/[token]" options={{ title: tr("تتبع الطلب") }} />
       </Stack>
     </DataProvider>
   );

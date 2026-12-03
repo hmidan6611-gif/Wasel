@@ -1,3 +1,4 @@
+import { tr } from "../../src/i18n";
 import { useMemo, useState } from "react";
 import { Platform, ScrollView, Share, Text, View } from "react-native";
 import { Button, Card, Divider, Loading, Muted, Row, s, Segmented, StatCard, Title } from "../../src/components/ui";
@@ -96,7 +97,7 @@ export default function Reports() {
     const reasons = new Map<string, number>();
     orders
       .filter((o) => o.status === "cancelled" && o.createdAt >= from)
-      .forEach((o) => reasons.set(o.cancelReason || "بدون سبب", (reasons.get(o.cancelReason || "بدون سبب") ?? 0) + 1));
+      .forEach((o) => reasons.set(o.cancelReason || tr("بدون سبب"), (reasons.get(o.cancelReason || tr("بدون سبب")) ?? 0) + 1));
     const comp = complaints.filter((c) => c.createdAt >= from);
     return { e, driverStars: avg((x) => x.driverStars), serviceStars: avg((x) => x.serviceStars), ratingsCount: rs.length, reasons: [...reasons].sort((a, b) => b[1] - a[1]), comp };
   }, [store, company, period, ratings, orders, complaints]);
@@ -111,7 +112,7 @@ export default function Reports() {
   const exportCsv = async () => {
     const name = (list: { id: string; name: string }[], id?: string) => list.find((x) => x.id === id)?.name ?? "";
     const rows: (string | number)[][] = [
-      ["رقم الطلب", "التاريخ", "الحالة", "المطعم", "العميل", "السائق", "العنوان", "المحتوى", "قيمة الطلب", "رسوم التوصيل", "الإجمالي", "وقت التوصيل (د)"],
+      [tr("رقم الطلب"), tr("التاريخ"), tr("الحالة"), tr("المطعم"), tr("العميل"), tr("السائق"), tr("العنوان"), tr("المحتوى"), tr("قيمة الطلب"), tr("رسوم التوصيل"), tr("الإجمالي"), tr("وقت التوصيل (د)")],
       ...[...r.inRange]
         .sort((a, b) => a.createdAt - b.createdAt)
         .map((o) => [
@@ -147,81 +148,81 @@ export default function Reports() {
     <ScrollView style={s.screen} contentContainerStyle={s.content}>
       <Segmented
         options={[
-          { value: "1", label: "اليوم" },
-          { value: "7", label: "7 أيام" },
-          { value: "30", label: "30 يوم" },
-          { value: "90", label: "90 يوم" },
+          { value: "1", label: tr("اليوم") },
+          { value: "7", label: tr("7 أيام") },
+          { value: "30", label: tr("30 يوم") },
+          { value: "90", label: tr("90 يوم") },
         ]}
         value={period}
         onChange={setPeriod}
       />
-      <Muted style={{ marginTop: 6 }}>الأسهم تقارن مع الفترة اللي قبلها بنفس الطول.</Muted>
+      <Muted style={{ marginTop: 6 }}>{tr("الأسهم تقارن مع الفترة اللي قبلها بنفس الطول.")}</Muted>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 12 }}>
-        <StatCard label="إجمالي الطلبات" value={r.inRange.length} icon="receipt-outline" />
-        <StatCard label="نسبة التسليم" value={`${successRate}%`} icon="checkmark-circle-outline" color={colors.success} />
-        <StatCard label="ملغية" value={r.cur.cancelled.length} icon="close-circle-outline" color={colors.danger} />
-        <StatCard label="متوسط وقت التوصيل" value={r.cur.avgTime ? formatDuration(r.cur.avgTime) : "-"} icon="timer-outline" color={colors.warning} />
+        <StatCard label={tr("إجمالي الطلبات")} value={r.inRange.length} icon="receipt-outline" />
+        <StatCard label={tr("نسبة التسليم")} value={`${successRate}%`} icon="checkmark-circle-outline" color={colors.success} />
+        <StatCard label={tr("ملغية")} value={r.cur.cancelled.length} icon="close-circle-outline" color={colors.danger} />
+        <StatCard label={tr("متوسط وقت التوصيل")} value={r.cur.avgTime ? formatDuration(r.cur.avgTime) : "-"} icon="timer-outline" color={colors.warning} />
       </View>
       <Row style={{ marginBottom: 12, justifyContent: "flex-start" }}>
-        <Muted>الطلبات مقارنة بالفترة السابقة ({r.prev.length}):</Muted>
+        <Muted>{tr("الطلبات مقارنة بالفترة السابقة (")}{r.prev.length}):</Muted>
         <Change now={r.inRange.length} before={r.prev.length} />
       </Row>
 
       <Card>
         <Row>
-          <Text style={s.muted}>المبيعات</Text>
+          <Text style={s.muted}>{tr("المبيعات")}</Text>
           <Row>
             <Change now={r.cur.sales} before={r.before.sales} />
             <Text style={s.bold}>{formatMoney(r.cur.sales)}</Text>
           </Row>
         </Row>
         <Row style={{ marginTop: 8 }}>
-          <Text style={s.muted}>رسوم التوصيل (دخل الشركة)</Text>
+          <Text style={s.muted}>{tr("رسوم التوصيل (دخل الشركة)")}</Text>
           <Row>
             <Change now={r.cur.fees} before={r.before.fees} />
             <Text style={s.bold}>{formatMoney(r.cur.fees)}</Text>
           </Row>
         </Row>
         <Row style={{ marginTop: 8 }}>
-          <Text style={s.muted}>متوسط قيمة الطلب</Text>
+          <Text style={s.muted}>{tr("متوسط قيمة الطلب")}</Text>
           <Text style={s.bold}>{formatMoney(avgOrder)}</Text>
         </Row>
         <Divider />
         <Row>
-          <Text style={s.bold}>الإجمالي</Text>
+          <Text style={s.bold}>{tr("الإجمالي")}</Text>
           <Text style={[s.bold, { color: colors.primary, fontSize: 18 }]}>{formatMoney(r.cur.sales + r.cur.fees)}</Text>
         </Row>
       </Card>
 
-      <ProGate feature="تقارير الأرباح والعمولات" compact>
+      <ProGate feature={tr("تقارير الأرباح والعمولات")} compact>
       <Card style={{ borderColor: colors.success }}>
-        <Title>💰 الأرباح والعمولات</Title>
-        <Row><Text style={s.muted}>رسوم التوصيل</Text><Text style={s.text}>{formatMoney(extra.e.totalFees)}</Text></Row>
-        <Row style={{ marginTop: 4 }}><Text style={s.muted}>نصيب السائقين</Text><Text style={s.text}>{formatMoney(extra.e.totalDriver)}</Text></Row>
-        <Row style={{ marginTop: 4 }}><Text style={s.muted}>حصة الشركة من الرسوم</Text><Text style={s.text}>{formatMoney(extra.e.companyFromFees)}</Text></Row>
-        <Row style={{ marginTop: 4 }}><Text style={s.muted}>عمولة المطاعم</Text><Text style={s.text}>{formatMoney(extra.e.restaurantCommission)}</Text></Row>
+        <Title>{tr("💰 الأرباح والعمولات")}</Title>
+        <Row><Text style={s.muted}>{tr("رسوم التوصيل")}</Text><Text style={s.text}>{formatMoney(extra.e.totalFees)}</Text></Row>
+        <Row style={{ marginTop: 4 }}><Text style={s.muted}>{tr("نصيب السائقين")}</Text><Text style={s.text}>{formatMoney(extra.e.totalDriver)}</Text></Row>
+        <Row style={{ marginTop: 4 }}><Text style={s.muted}>{tr("حصة الشركة من الرسوم")}</Text><Text style={s.text}>{formatMoney(extra.e.companyFromFees)}</Text></Row>
+        <Row style={{ marginTop: 4 }}><Text style={s.muted}>{tr("عمولة المطاعم")}</Text><Text style={s.text}>{formatMoney(extra.e.restaurantCommission)}</Text></Row>
         <Divider />
-        <Row><Text style={s.bold}>صافي الشركة</Text><Text style={[s.bold, { color: colors.success }]}>{formatMoney(extra.e.companyNet)}</Text></Row>
+        <Row><Text style={s.bold}>{tr("صافي الشركة")}</Text><Text style={[s.bold, { color: colors.success }]}>{formatMoney(extra.e.companyNet)}</Text></Row>
         {extra.e.byRestaurant.filter((x) => x.commission > 0).slice(0, 6).map((x) => (
           <Muted key={x.restaurant.id} style={{ marginTop: 4 }}>
-            {x.restaurant.name}: مبيعات {formatMoney(x.sales)} × {x.pct}% = {formatMoney(x.commission)}
+            {x.restaurant.name}{tr(": مبيعات")}{" "}{formatMoney(x.sales)} × {x.pct}% = {formatMoney(x.commission)}
           </Muted>
         ))}
       </Card>
       </ProGate>
 
       <Card>
-        <Title>⭐ رضا العملاء</Title>
+        <Title>{tr("⭐ رضا العملاء")}</Title>
         <Text style={s.text}>
-          تقييم السائقين {extra.driverStars != null ? extra.driverStars.toFixed(1) : "-"} · الخدمة {extra.serviceStars != null ? extra.serviceStars.toFixed(1) : "-"} ({extra.ratingsCount} تقييم)
+          {tr("تقييم السائقين")}{" "}{extra.driverStars != null ? extra.driverStars.toFixed(1) : "-"}{" "}{tr("· الخدمة")}{" "}{extra.serviceStars != null ? extra.serviceStars.toFixed(1) : "-"} ({extra.ratingsCount}{" "}{tr("تقييم)")}
         </Text>
         <Text style={[s.text, { marginTop: 4 }]}>
-          الشكاوى: {extra.comp.length} ({extra.comp.filter((c) => c.status !== "resolved").length} مفتوحة)
+          {tr("الشكاوى:")}{" "}{extra.comp.length} ({extra.comp.filter((c) => c.status !== "resolved").length}{" "}{tr("مفتوحة)")}
         </Text>
         {extra.reasons.length > 0 && (
           <>
             <Divider />
-            <Text style={s.bold}>أسباب الإلغاء</Text>
+            <Text style={s.bold}>{tr("أسباب الإلغاء")}</Text>
             {extra.reasons.slice(0, 6).map(([k, v]) => (
               <Muted key={k} style={{ marginTop: 2 }}>• {k}: {v}</Muted>
             ))}
@@ -230,7 +231,7 @@ export default function Reports() {
       </Card>
 
       <Card>
-        <Title>الطلبات اليومية</Title>
+        <Title>{tr("الطلبات اليومية")}</Title>
         <View style={{ flexDirection: "row", alignItems: "flex-end", height: 150, gap: 4 }}>
           {r.chart.map((c, i) => (
             <View key={i} style={{ flex: 1, alignItems: "center" }}>
@@ -250,11 +251,11 @@ export default function Reports() {
       </Card>
 
       <Card>
-        <Title>ساعات الذروة</Title>
+        <Title>{tr("ساعات الذروة")}</Title>
         {r.hours[r.peak] > 0 ? (
           <>
             <Muted style={{ marginBottom: 8 }}>
-              أكثر ساعة طلبات: {r.peak}:00 – {(r.peak + 1) % 24}:00 ({r.hours[r.peak]} طلب)
+              {tr("أكثر ساعة طلبات:")}{" "}{r.peak}:00 – {(r.peak + 1) % 24}:00 ({r.hours[r.peak]}{" "}{tr("طلب)")}
             </Muted>
             <View style={{ flexDirection: "row", alignItems: "flex-end", height: 80, gap: 1 }}>
               {r.hours.map((h, i) => (
@@ -273,32 +274,32 @@ export default function Reports() {
             </View>
           </>
         ) : (
-          <Text style={s.muted}>ما فيه بيانات</Text>
+          <Text style={s.muted}>{tr("ما فيه بيانات")}</Text>
         )}
       </Card>
 
       <Card>
-        <Title>السائقين والتسوية</Title>
-        {r.byDriver.length === 0 && <Text style={s.muted}>ما فيه بيانات</Text>}
+        <Title>{tr("السائقين والتسوية")}</Title>
+        {r.byDriver.length === 0 && <Text style={s.muted}>{tr("ما فيه بيانات")}</Text>}
         {r.byDriver.map((d, i) => (
           <View key={d.id} style={{ paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderColor: colors.border }}>
             <Row>
               <Text style={s.bold}>
                 {i + 1}. {d.name}
               </Text>
-              <Text style={s.text}>{d.count} توصيلة</Text>
+              <Text style={s.text}>{d.count}{" "}{tr("توصيلة")}</Text>
             </Row>
             <Row style={{ marginTop: 2 }}>
-              <Muted>رسوم: {formatMoney(d.fees)}</Muted>
-              <Muted>محصّل: {formatMoney(d.cash)}</Muted>
+              <Muted>{tr("رسوم:")}{" "}{formatMoney(d.fees)}</Muted>
+              <Muted>{tr("محصّل:")}{" "}{formatMoney(d.cash)}</Muted>
             </Row>
           </View>
         ))}
       </Card>
 
       <Card>
-        <Title>المطاعم حسب المبيعات</Title>
-        {r.byRestaurant.length === 0 && <Text style={s.muted}>ما فيه بيانات</Text>}
+        <Title>{tr("المطاعم حسب المبيعات")}</Title>
+        {r.byRestaurant.length === 0 && <Text style={s.muted}>{tr("ما فيه بيانات")}</Text>}
         {r.byRestaurant.map((x) => (
           <Row key={x.name} style={{ paddingVertical: 6 }}>
             <Text style={s.text}>
@@ -310,8 +311,8 @@ export default function Reports() {
       </Card>
 
       <Card>
-        <Title>أفضل العملاء</Title>
-        {r.byCustomer.length === 0 && <Text style={s.muted}>ما فيه بيانات</Text>}
+        <Title>{tr("أفضل العملاء")}</Title>
+        {r.byCustomer.length === 0 && <Text style={s.muted}>{tr("ما فيه بيانات")}</Text>}
         {r.byCustomer.map((x, i) => (
           <Row key={x.name + i} style={{ paddingVertical: 6 }}>
             <Text style={s.text}>
@@ -322,7 +323,7 @@ export default function Reports() {
         ))}
       </Card>
 
-      <Button label="تصدير الطلبات (Excel / CSV)" icon="download-outline" variant="outline" onPress={exportCsv} />
+      <Button label={tr("تصدير الطلبات (Excel / CSV)")} icon="download-outline" variant="outline" onPress={exportCsv} />
     </ScrollView>
   );
 }

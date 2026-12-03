@@ -1,3 +1,4 @@
+import { trDeep, tr } from "../../src/i18n";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { FlatList, RefreshControl, View } from "react-native";
@@ -11,7 +12,7 @@ import { digitsOnly, isLate } from "../../src/utils";
 type Filter = "all" | "active" | "late" | OrderStatus;
 type Range = "today" | "7" | "all";
 
-const filterLabels: { value: Filter; label: string }[] = [
+const filterLabels: { value: Filter; label: string }[] = trDeep([
   { value: "active", label: "النشطة" },
   { value: "late", label: "المتأخرة" },
   { value: "new", label: "جديد" },
@@ -20,7 +21,7 @@ const filterLabels: { value: Filter; label: string }[] = [
   { value: "delivered", label: "تم التسليم" },
   { value: "cancelled", label: "ملغي" },
   { value: "all", label: "الكل" },
-];
+]);
 
 const match = (o: Order, f: Filter) => (f === "all" ? true : f === "active" ? isActive(o) : f === "late" ? isLate(o) : o.status === f);
 
@@ -84,12 +85,12 @@ export default function Orders() {
         ListHeaderComponent={
           <View style={{ marginBottom: 8 }}>
             <OfflineBanner online={online} onRetry={reload} />
-            <Field label="بحث" placeholder="رقم الطلب، العميل، الهاتف، المطعم، السائق أو العنوان" value={q} onChangeText={setQ} />
+            <Field label={tr("بحث")} placeholder={tr("رقم الطلب، العميل، الهاتف، المطعم، السائق أو العنوان")} value={q} onChangeText={setQ} />
             <Segmented
               options={[
-                { value: "today", label: "اليوم" },
-                { value: "7", label: "7 أيام" },
-                { value: "all", label: "كل الطلبات" },
+                { value: "today", label: tr("اليوم") },
+                { value: "7", label: tr("7 أيام") },
+                { value: "all", label: tr("كل الطلبات") },
               ]}
               value={range}
               onChange={setRange}
@@ -100,12 +101,12 @@ export default function Orders() {
               onChange={setFilter}
             />
             <Muted style={{ marginTop: 6 }}>
-              {list.length} طلب · {formatMoney(total)}
+              {list.length}{" "}{tr("طلب ·")}{" "}{formatMoney(total)}
             </Muted>
           </View>
         }
         renderItem={({ item }) => <OrderCard order={item} />}
-        ListEmptyComponent={<Empty text="ما فيه طلبات بهذا الفلتر" />}
+        ListEmptyComponent={<Empty text={tr("ما فيه طلبات بهذا الفلتر")} />}
       />
       <Fab onPress={() => router.push("/order/new")} />
     </View>

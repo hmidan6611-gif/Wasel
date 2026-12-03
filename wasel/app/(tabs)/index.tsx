@@ -1,3 +1,4 @@
+import { tr } from "../../src/i18n";
 import { Redirect, router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth, usePermissions } from "../../src/auth";
@@ -77,14 +78,14 @@ export default function Dashboard() {
         >
           <Text style={[s.bold, { color: subState === "expired" ? colors.danger : colors.warning }]}>
             {subState === "expired"
-              ? "⛔ انتهى اشتراك الشركة: ما تقدر تضيف طلبات جديدة"
+              ? tr("⛔ انتهى اشتراك الشركة: ما تقدر تضيف طلبات جديدة")
               : subState === "grace"
-                ? `⚠️ انتهى الاشتراك. باقي ${subDays} يوم مهلة قبل إيقاف الطلبات الجديدة`
+                ? tr("⚠️ انتهى الاشتراك. باقي {0} يوم مهلة قبل إيقاف الطلبات الجديدة", subDays)
                 : subState === "trialing"
-                  ? `⏳ باقي ${subDays} يوم على نهاية التجربة المجانية`
-                  : `⏳ باقي ${subDays} يوم على تجديد الاشتراك`}
+                  ? tr("⏳ باقي {0} يوم على نهاية التجربة المجانية", subDays)
+                  : tr("⏳ باقي {0} يوم على تجديد الاشتراك", subDays)}
           </Text>
-          <Muted style={{ marginTop: 4 }}>{isAdmin ? "اضغط هنا للاشتراك أو التجديد" : "بلّغ مدير الشركة يجدد الاشتراك"}</Muted>
+          <Muted style={{ marginTop: 4 }}>{isAdmin ? tr("اضغط هنا للاشتراك أو التجديد") : tr("بلّغ مدير الشركة يجدد الاشتراك")}</Muted>
         </Card>
       )}
 
@@ -95,44 +96,44 @@ export default function Dashboard() {
             <Text style={{ color: "#fff", fontFamily: F.medium, fontSize: 12 }}>{todayLabel()}</Text>
           </View>
         </Row>
-        <Text style={{ color: "#D7EFEC", fontFamily: F.regular, fontSize: 13, marginTop: 14, textAlign: "left" }}>إيرادات اليوم (الطلبات المسلّمة)</Text>
+        <Text style={{ color: "#D7EFEC", fontFamily: F.regular, fontSize: 13, marginTop: 14, textAlign: "left" }}>{tr("إيرادات اليوم (الطلبات المسلّمة)")}</Text>
         <Text style={{ color: "#fff", fontSize: 34, fontFamily: F.bold, marginTop: 2, textAlign: "left" }}>{formatMoney(revenue)}</Text>
         <View style={{ flexDirection: "row", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
           <View style={heroPill}>
-            <Text style={heroPillText}>🚚 رسوم توصيل {formatMoney(fees)}</Text>
+            <Text style={heroPillText}>{tr("🚚 رسوم توصيل")}{" "}{formatMoney(fees)}</Text>
           </View>
           {avgTime ? (
             <View style={heroPill}>
-              <Text style={heroPillText}>⏱ متوسط {formatDuration(avgTime)}</Text>
+              <Text style={heroPillText}>{tr("⏱ متوسط")}{" "}{formatDuration(avgTime)}</Text>
             </View>
           ) : null}
         </View>
       </HeroCard>
 
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-        <StatCard label={`طلبات اليوم${diff ? ` (${diff > 0 ? "+" : ""}${diff} عن أمس)` : ""}`} value={todays.length} icon="receipt-outline" />
-        <StatCard label="طلبات نشطة" value={active.length} icon="time-outline" color={colors.warning} />
-        <StatCard label="تم تسليمها اليوم" value={delivered.length} icon="checkmark-done-outline" color={colors.success} />
-        <StatCard label={`سائقين متاحين (${online_} متصل)`} value={`${available}/${drivers.length}`} icon="bicycle-outline" color={colors.purple} />
+        <StatCard label={tr("طلبات اليوم") + (diff ? " " + tr("({0} عن أمس)", (diff > 0 ? "+" : "") + diff) : "")} value={todays.length} icon="receipt-outline" />
+        <StatCard label={tr("طلبات نشطة")} value={active.length} icon="time-outline" color={colors.warning} />
+        <StatCard label={tr("تم تسليمها اليوم")} value={delivered.length} icon="checkmark-done-outline" color={colors.success} />
+        <StatCard label={tr("سائقين متاحين ({0} متصل)", online_)} value={`${available}/${drivers.length}`} icon="bicycle-outline" color={colors.purple} />
       </View>
 
       {pro && (
       <Card onPress={() => router.push("/ops")} style={{ borderColor: health.color }}>
         <Row>
           <View style={{ flex: 1 }}>
-            <Muted>❤️ مؤشر صحة الشركة (7 أيام)</Muted>
+            <Muted>{tr("❤️ مؤشر صحة الشركة (7 أيام)")}</Muted>
             <Text style={[s.bold, { fontSize: 22, color: health.color }]}>
               {health.score ? `${health.score}/100` : "-"} <Text style={{ fontSize: 15 }}>{health.grade}</Text>
             </Text>
           </View>
-          <Button label="غرفة العمليات" icon="pulse-outline" variant="outline" onPress={() => router.push("/ops")} style={{ paddingVertical: 8 }} />
+          <Button label={tr("غرفة العمليات")} icon="pulse-outline" variant="outline" onPress={() => router.push("/ops")} style={{ paddingVertical: 8 }} />
         </Row>
       </Card>
       )}
 
       {pro && insights.length > 0 && (
         <Card onPress={() => router.push("/assistant")} style={{ backgroundColor: colors.purpleBg, borderColor: colors.purpleBorder }}>
-          <Text style={[s.bold, { color: colors.purple, marginBottom: 6 }]}>✨ المساعد الذكي</Text>
+          <Text style={[s.bold, { color: colors.purple, marginBottom: 6 }]}>{tr("✨ المساعد الذكي")}</Text>
           {insights.map((i, k) => (
             <Text key={k} style={[s.text, { marginBottom: 4 }]}>
               {i.icon} {i.text}
@@ -145,32 +146,32 @@ export default function Dashboard() {
         <Card onPress={() => router.push("/cash")} style={{ borderColor: cashOver ? colors.danger : colors.success, backgroundColor: cashOver ? colors.dangerBg : colors.successBg }}>
           <Row>
             <View style={{ flex: 1 }}>
-              <Muted>💵 كاش عند السائقين</Muted>
+              <Muted>{tr("💵 كاش عند السائقين")}</Muted>
               <Text style={[s.bold, { fontSize: 20, color: cashOver ? colors.danger : colors.success }]}>{formatMoney(cashDue)}</Text>
             </View>
-            {cashOver > 0 && <Text style={[s.bold, { color: colors.danger }]}>{cashOver} تجاوز الحد</Text>}
+            {cashOver > 0 && <Text style={[s.bold, { color: colors.danger }]}>{cashOver}{" "}{tr("تجاوز الحد")}</Text>}
           </Row>
         </Card>
       )}
 
       {complaints.some((c) => c.status === "open") && (
         <Card onPress={() => router.push("/complaints")} style={{ borderColor: colors.warning, backgroundColor: colors.warningBg }}>
-          <Text style={[s.bold, { color: colors.warning }]}>📣 {complaints.filter((c) => c.status === "open").length} شكوى جديدة تحتاج رد</Text>
+          <Text style={[s.bold, { color: colors.warning }]}>📣 {complaints.filter((c) => c.status === "open").length}{" "}{tr("شكوى جديدة تحتاج رد")}</Text>
         </Card>
       )}
 
       <Row style={{ marginBottom: 16 }}>
-        <Button label="طلب جديد" icon="add-circle-outline" onPress={() => router.push("/order/new")} style={{ flex: 1 }} />
-        <Button label="وضع السائق" icon="navigate-outline" variant="outline" onPress={() => router.push("/driver/tracking")} style={{ flex: 1 }} />
+        <Button label={tr("طلب جديد")} icon="add-circle-outline" onPress={() => router.push("/order/new")} style={{ flex: 1 }} />
+        <Button label={tr("وضع السائق")} icon="navigate-outline" variant="outline" onPress={() => router.push("/driver/tracking")} style={{ flex: 1 }} />
       </Row>
 
       {late.length > 0 && (
         <Card style={{ borderColor: colors.danger, backgroundColor: colors.dangerBg }}>
-          <Text style={[s.bold, { color: colors.danger }]}>🚨 {late.length} طلب متأخر</Text>
+          <Text style={[s.bold, { color: colors.danger }]}>🚨 {late.length}{" "}{tr("طلب متأخر")}</Text>
           {late.slice(0, 4).map((o) => (
             <Pressable key={o.id} onPress={() => router.push(`/order/${o.id}`)} style={{ paddingVertical: 6 }}>
               <Text style={s.text}>
-                طلب #{o.number} — مضى {formatDuration(minutesSince(o.createdAt))}
+                {tr("طلب #")}{o.number}{" "}{tr("— مضى")}{" "}{formatDuration(minutesSince(o.createdAt))}
               </Text>
             </Pressable>
           ))}
@@ -179,11 +180,11 @@ export default function Dashboard() {
 
       {risk.length > 0 && (
         <Card style={{ borderColor: colors.warning, backgroundColor: colors.warningBg }}>
-          <Text style={[s.bold, { color: colors.warning }]}>⏳ {risk.length} طلب متوقع يتأخر</Text>
+          <Text style={[s.bold, { color: colors.warning }]}>⏳ {risk.length}{" "}{tr("طلب متوقع يتأخر")}</Text>
           {risk.slice(0, 4).map((r) => (
             <Pressable key={r.order.id} onPress={() => router.push(`/order/${r.order.id}`)} style={{ paddingVertical: 6 }}>
               <Text style={s.text}>
-                #{r.order.number} — متوقع {r.expectedTotal} د من {company.slaMinutes} · {r.reason}
+                #{r.order.number}{" "}{tr("— متوقع")}{" "}{r.expectedTotal}{" "}{tr("د من")}{" "}{company.slaMinutes} · {r.reason}
               </Text>
             </Pressable>
           ))}
@@ -192,14 +193,14 @@ export default function Dashboard() {
 
       {waiting.length > 0 && (
         <Card style={{ borderColor: colors.info, backgroundColor: colors.infoBg }}>
-          <Text style={[s.bold, { color: colors.info }]}>⚠️ {waiting.length} طلب بانتظار تعيين سائق</Text>
+          <Text style={[s.bold, { color: colors.info }]}>⚠️ {waiting.length}{" "}{tr("طلب بانتظار تعيين سائق")}</Text>
           {waiting.slice(0, 5).map((o) => {
             const best = rankDrivers(drivers, orders, restaurants.find((r) => r.id === o.restaurantId), undefined, ratings)[0];
             return (
               <Row key={o.id} style={{ paddingVertical: 8, borderTopWidth: 1, borderColor: colors.infoBorder }}>
                 <Pressable onPress={() => router.push(`/order/${o.id}`)} style={{ flex: 1 }}>
-                  <Text style={s.text}>طلب #{o.number}</Text>
-                  <Muted>{restaurants.find((r) => r.id === o.restaurantId)?.name ?? ""} · قبل {formatDuration(minutesSince(o.createdAt))}</Muted>
+                  <Text style={s.text}>{tr("طلب #")}{o.number}</Text>
+                  <Muted>{restaurants.find((r) => r.id === o.restaurantId)?.name ?? ""}{" "}{tr("· قبل")}{" "}{formatDuration(minutesSince(o.createdAt))}</Muted>
                 </Pressable>
                 {best ? (
                   <Button
@@ -209,17 +210,17 @@ export default function Dashboard() {
                     style={{ paddingVertical: 8, paddingHorizontal: 10 }}
                   />
                 ) : (
-                  <Muted>ما فيه سائق</Muted>
+                  <Muted>{tr("ما فيه سائق")}</Muted>
                 )}
               </Row>
             );
           })}
-          <Muted style={{ marginTop: 6 }}>⚡ يعيّن أنسب سائق حسب المسافة وضغط العمل ونوع المركبة والسرعة والتقييم.</Muted>
+          <Muted style={{ marginTop: 6 }}>{tr("⚡ يعيّن أنسب سائق حسب المسافة وضغط العمل ونوع المركبة والسرعة والتقييم.")}</Muted>
         </Card>
       )}
 
-      <Title>آخر الطلبات</Title>
-      {recent.length === 0 ? <Empty text="ما فيه طلبات للحين" /> : recent.map((o) => <OrderCard key={o.id} order={o} />)}
+      <Title>{tr("آخر الطلبات")}</Title>
+      {recent.length === 0 ? <Empty text={tr("ما فيه طلبات للحين")} /> : recent.map((o) => <OrderCard key={o.id} order={o} />)}
     </ScrollView>
   );
 }
@@ -229,11 +230,11 @@ const heroPillText = { color: "#fff", fontFamily: F.medium, fontSize: 12 };
 
 function greeting() {
   const h = new Date().getHours();
-  return h < 12 ? "صباح الخير" : "مساء الخير";
+  return h < 12 ? tr("صباح الخير") : tr("مساء الخير");
 }
 
 function todayLabel() {
-  const days = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  const days = [tr("الأحد"), tr("الاثنين"), tr("الثلاثاء"), tr("الأربعاء"), tr("الخميس"), tr("الجمعة"), tr("السبت")];
   const d = new Date();
   return `${days[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}`;
 }

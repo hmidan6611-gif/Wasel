@@ -4,7 +4,7 @@ import { usePermissions } from "../auth";
 import { useCash } from "../cash";
 import { CashSummary, SettleModal, SettlementRow } from "./CashParts";
 import { confirm } from "../confirm";
-import { t } from "../i18n";
+import { t, tr } from "../i18n";
 import { violationType } from "../insights";
 import { useStore } from "../store";
 import { colors, formatDate, formatMoney, startOfDay } from "../theme";
@@ -134,7 +134,7 @@ export function DriverRecord({ driverId }: { driverId: string }) {
             <SettlementRow
               key={x.id}
               item={x}
-              onDelete={isAdmin ? () => confirm("حذف الاستلام", `تحذف استلام ${formatMoney(x.amount)}؟`, () => cash.removeSettlement(x.id)) : undefined}
+              onDelete={isAdmin ? () => confirm(tr("حذف الاستلام"), tr("تحذف استلام {0}؟", formatMoney(x.amount)), () => cash.removeSettlement(x.id)) : undefined}
             />
           ))}
           <SettleModal
@@ -175,7 +175,7 @@ export function DriverRecord({ driverId }: { driverId: string }) {
         <>
           {isManager && (
             <Card>
-              <Title>تسجيل مخالفة</Title>
+              <Title>{tr("تسجيل مخالفة")}</Title>
               <Segmented
                 options={Object.entries(violationType)
                   .filter(([k]) => k !== "rejected")
@@ -184,10 +184,10 @@ export function DriverRecord({ driverId }: { driverId: string }) {
                 onChange={setVType}
               />
               <View style={{ height: 10 }} />
-              <Field label="التفاصيل" value={vNote} onChangeText={setVNote} />
-              <Field label="النقاط" value={vPoints} onChangeText={setVPoints} keyboardType="number-pad" />
+              <Field label={tr("التفاصيل")} value={vNote} onChangeText={setVNote} />
+              <Field label={tr("النقاط")} value={vPoints} onChangeText={setVPoints} keyboardType="number-pad" />
               <Button
-                label="تسجيل"
+                label={tr("تسجيل")}
                 icon="alert-circle-outline"
                 variant="danger"
                 onPress={async () => {
@@ -213,7 +213,7 @@ export function DriverRecord({ driverId }: { driverId: string }) {
                 <Row style={{ marginTop: 4 }}>
                   <Muted>{t("points_n", { n: v.points })}</Muted>
                   {isManager && (
-                    <Button label="حذف" variant="ghost" onPress={() => confirm("حذف المخالفة", "متأكد؟", () => removeViolation(v.id), "حذف")} />
+                    <Button label={tr("حذف")} variant="ghost" onPress={() => confirm(tr("حذف المخالفة"), tr("متأكد؟"), () => removeViolation(v.id), tr("حذف"))} />
                   )}
                 </Row>
               </Card>

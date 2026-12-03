@@ -1,4 +1,4 @@
-import { labels, t } from "./i18n";
+import { labels, t, trDeep, tr } from "./i18n";
 // ذكاء التشغيل: توقع التأخير، مؤشر صحة الشركة، كشف الأداء غير الطبيعي،
 // الأرباح والعمولات، وأفضل مسار للسائق. كل الحسابات محلية وسريعة.
 import type { AppData, Company, Customer, Driver, Order, Restaurant } from "./types";
@@ -49,23 +49,23 @@ export function predictDelay(o: Order, data: Pick<AppData, "orders" | "drivers" 
     const best = rankDrivers(data.drivers, data.orders, rest, undefined, data.ratings)[0];
     const toRest = best?.km != null ? etaMinutes(best.km) : 12;
     remaining = 3 + Math.max(toRest, PREP_MIN) + trip;
-    reason = best ? "بانتظار تعيين سائق" : "ما فيه سائق متاح";
+    reason = best ? tr("بانتظار تعيين سائق") : tr("ما فيه سائق متاح");
     if (!best) remaining += 15;
   } else if (o.status === "assigned") {
     const toRest = rest && fresh(driver) ? etaMinutes(distanceKm(driver!.lat, driver!.lng, rest.lat, rest.lng)) : 10;
     const queue = data.orders.filter((x) => x.driverId === o.driverId && x.id !== o.id && x.status === "picked").length;
     remaining = Math.max(toRest, PREP_MIN - Math.min(PREP_MIN, elapsed)) + trip + queue * 8;
-    reason = queue ? `السائق عنده ${queue} طلب قبله` : !o.acceptedAt ? "السائق ما قبل الطلب للحين" : "السائق رايح للمطعم";
+    reason = queue ? tr("السائق عنده {0} طلب قبله", queue) : !o.acceptedAt ? tr("السائق ما قبل الطلب للحين") : tr("السائق رايح للمطعم");
     if (!o.acceptedAt) remaining += 3;
   } else if (o.status === "picked") {
     const sincePick = o.pickedAt ? minutesSince(o.pickedAt) : 0;
     remaining = dest && fresh(driver) ? etaMinutes(distanceKm(driver!.lat, driver!.lng, dest.lat, dest.lng)) : Math.max(2, leg - sincePick);
-    reason = "في الطريق للعميل";
+    reason = tr("في الطريق للعميل");
   }
 
   const expectedTotal = Math.round(elapsed + remaining);
   const level = !active(o) ? "ok" : elapsed >= sla ? "late" : expectedTotal > sla ? "high" : expectedTotal > sla * 0.8 ? "medium" : "ok";
-  if (level === "high" && o.status !== "picked") reason += " — متوقع يتأخر";
+  if (level === "high" && o.status !== "picked") reason += tr(" — متوقع يتأخر");
   return { order: o, elapsed, expectedTotal, remaining: Math.round(remaining), level, reason };
 }
 
@@ -100,26 +100,26 @@ export function companyHealth(data: AppData, company: Company, days = 7): Health
 
   const clamp = (v: number) => Math.max(0, Math.min(1, v));
   const parts: HealthPart[] = [
-    { key: "ontime", label: "الالتزام بالوقت", value: `${Math.round(onTime * 100)}%`, score: clamp((onTime - 0.5) / 0.45), weight: 35 },
-    { key: "cancel", label: "الطلبات الملغاة", value: `${Math.round(cancelRate * 100)}%`, score: clamp(1 - cancelRate / 0.15), weight: 20 },
-    { key: "productivity", label: "إنتاجية السائقين", value: `${perDriverDay.toFixed(1)} طلب/يوم`, score: clamp(perDriverDay / 12), weight: 20 },
+    { key: "ontime", label: tr("الالتزام بالوقت"), value: `${Math.round(onTime * 100)}%`, score: clamp((onTime - 0.5) / 0.45), weight: 35 },
+    { key: "cancel", label: tr("الطلبات الملغاة"), value: `${Math.round(cancelRate * 100)}%`, score: clamp(1 - cancelRate / 0.15), weight: 20 },
+    { key: "productivity", label: tr("إنتاجية السائقين"), value: tr("{0} طلب/يوم", perDriverDay.toFixed(1)), score: clamp(perDriverDay / 12), weight: 20 },
     {
       key: "satisfaction",
-      label: "رضا العملاء",
-      value: avgStars != null ? `${avgStars.toFixed(1)}★ · ${complaints} شكوى` : `${complaints} شكوى`,
+      label: tr("رضا العملاء"),
+      value: avgStars != null ? tr("{0}★ · {1} شكوى", avgStars.toFixed(1), complaints) : tr("{0} شكوى", complaints),
       score: clamp((avgStars != null ? (avgStars - 2.5) / 2.3 : 0.8) - complaintRate * 3),
       weight: 25,
     },
   ];
   const score = recent.length ? Math.round(parts.reduce((a, p) => a + p.score * p.weight, 0)) : 0;
-  const grade = !recent.length ? "ما فيه بيانات" : score >= 85 ? "ممتاز" : score >= 70 ? "جيد" : score >= 50 ? "يحتاج تحسين" : "حرج";
+  const grade = !recent.length ? tr("ما فيه بيانات") : score >= 85 ? tr("ممتاز") : score >= 70 ? tr("جيد") : score >= 50 ? tr("يحتاج تحسين") : tr("حرج");
   const color = !recent.length ? "#64748B" : score >= 85 ? "#16A34A" : score >= 70 ? "#0F6B6E" : score >= 50 ? "#D97706" : "#DC2626";
 
   const tips: string[] = [];
-  if (onTime < 0.85 && delivered.length) tips.push(`${Math.round((1 - onTime) * 100)}% من الطلبات تأخرت عن ${company.slaMinutes} دقيقة. فعّل التوزيع التلقائي أو زد السائقين وقت الذروة.`);
-  if (cancelRate > 0.08) tips.push("نسبة الإلغاء عالية. راجع أسباب الإلغاء في التقارير.");
-  if (perDriverDay < 5 && delivered.length) tips.push("إنتاجية السائقين منخفضة؛ ممكن عدد السائقين أكثر من الحاجة.");
-  if (avgStars != null && avgStars < 4) tips.push("تقييم العملاء أقل من 4. تابع الشكاوى والسائقين ذوي التقييم المنخفض.");
+  if (onTime < 0.85 && delivered.length) tips.push(tr("{0}% من الطلبات تأخرت عن {1} دقيقة. فعّل التوزيع التلقائي أو زد السائقين وقت الذروة.", Math.round((1 - onTime) * 100), company.slaMinutes));
+  if (cancelRate > 0.08) tips.push(tr("نسبة الإلغاء عالية. راجع أسباب الإلغاء في التقارير."));
+  if (perDriverDay < 5 && delivered.length) tips.push(tr("إنتاجية السائقين منخفضة؛ ممكن عدد السائقين أكثر من الحاجة."));
+  if (avgStars != null && avgStars < 4) tips.push(tr("تقييم العملاء أقل من 4. تابع الشكاوى والسائقين ذوي التقييم المنخفض."));
   return { score, grade, color, parts, tips };
 }
 
@@ -139,18 +139,18 @@ export function detectAnomalies(data: AppData, company: Company): Anomaly[] {
     const w = speedWeek.get(d.id);
     const b = speedBefore.get(d.id);
     if (w != null && b != null && w > b * 1.35 && w - b > 6) {
-      out.push({ severity: "medium", driverId: d.id, title: `${d.name}: صار أبطأ`, detail: `متوسط التوصيل ${Math.round(w)} د هالأسبوع مقابل ${Math.round(b)} د قبل.` });
+      out.push({ severity: "medium", driverId: d.id, title: tr("{0}: صار أبطأ", d.name), detail: tr("متوسط التوصيل {0} د هالأسبوع مقابل {1} د قبل.", Math.round(w), Math.round(b)) });
     }
     const rejects = data.events.filter((e) => e.type === "rejected" && e.driverId === d.id && e.createdAt >= now - 7 * DAY).length;
-    if (rejects >= 3) out.push({ severity: "high", driverId: d.id, title: `${d.name}: رفض ${rejects} طلبات`, detail: "خلال آخر 7 أيام." });
+    if (rejects >= 3) out.push({ severity: "high", driverId: d.id, title: tr("{0}: رفض {1} طلبات", d.name, rejects), detail: tr("خلال آخر 7 أيام.") });
     const r = stars.get(d.id);
-    if (r != null && r < 3.5) out.push({ severity: "high", driverId: d.id, title: `${d.name}: تقييم منخفض`, detail: `متوسط ${r.toFixed(1)} من 5 آخر 30 يوم.` });
+    if (r != null && r < 3.5) out.push({ severity: "high", driverId: d.id, title: tr("{0}: تقييم منخفض", d.name), detail: tr("متوسط {0} من 5 آخر 30 يوم.", r.toFixed(1)) });
     const points = data.violations.filter((v) => v.driverId === d.id && v.createdAt >= now - 30 * DAY).reduce((a, v) => a + v.points, 0);
-    if (points >= 5) out.push({ severity: "high", driverId: d.id, title: `${d.name}: ${points} نقاط مخالفات`, detail: "آخر 30 يوم." });
+    if (points >= 5) out.push({ severity: "high", driverId: d.id, title: tr("{0}: {1} نقاط مخالفات", d.name, points), detail: tr("آخر 30 يوم.") });
     // متصل وما يتحرك: موقعه ثابت وقديم وعنده طلب قيد التوصيل
     const picked = data.orders.find((o) => o.driverId === d.id && o.status === "picked");
     if (picked && now - d.lastSeen > 15 * 60000) {
-      out.push({ severity: "medium", driverId: d.id, title: `${d.name}: موقعه ما تحدّث`, detail: `آخر تحديث قبل ${minutesSince(d.lastSeen)} د وهو يوصل طلب #${picked.number}.` });
+      out.push({ severity: "medium", driverId: d.id, title: tr("{0}: موقعه ما تحدّث", d.name), detail: tr("آخر تحديث قبل {0} د وهو يوصل طلب #{1}.", minutesSince(d.lastSeen), picked.number) });
     }
   }
 
@@ -165,19 +165,19 @@ export function detectAnomalies(data: AppData, company: Company): Anomaly[] {
   });
   const usual = sameDays.reduce((a, b) => a + b, 0) / sameDays.length;
   if (usual >= 8 && today.length < usual * 0.6) {
-    out.push({ severity: "medium", title: "الطلبات اليوم أقل من العادة", detail: `${today.length} طلب لحد الحين مقابل ${Math.round(usual)} عادة بنفس الوقت.` });
+    out.push({ severity: "medium", title: tr("الطلبات اليوم أقل من العادة"), detail: tr("{0} طلب لحد الحين مقابل {1} عادة بنفس الوقت.", today.length, Math.round(usual)) });
   } else if (usual >= 5 && today.length > usual * 1.5) {
-    out.push({ severity: "medium", title: "ضغط أعلى من العادة اليوم", detail: `${today.length} طلب مقابل ${Math.round(usual)} عادة. جهّز سائقين إضافيين.` });
+    out.push({ severity: "medium", title: tr("ضغط أعلى من العادة اليوم"), detail: tr("{0} طلب مقابل {1} عادة. جهّز سائقين إضافيين.", today.length, Math.round(usual)) });
   }
   const cancelToday = today.filter((o) => o.status === "cancelled").length;
   if (today.length >= 6 && cancelToday / today.length > 0.15) {
-    out.push({ severity: "high", title: "إلغاءات كثيرة اليوم", detail: `${cancelToday} من ${today.length} طلب انلغت.` });
+    out.push({ severity: "high", title: tr("إلغاءات كثيرة اليوم"), detail: tr("{0} من {1} طلب انلغت.", cancelToday, today.length) });
   }
   const late = data.orders.filter((o) => active(o) && minutesSince(o.createdAt) >= company.slaMinutes).length;
-  if (late >= 3) out.push({ severity: "high", title: `${late} طلبات متأخرة الحين`, detail: "افتح غرفة العمليات لإعادة التوزيع." });
+  if (late >= 3) out.push({ severity: "high", title: tr("{0} طلبات متأخرة الحين", late), detail: tr("افتح غرفة العمليات لإعادة التوزيع.") });
   const waiting = data.orders.filter((o) => o.status === "new").length;
   const free = data.drivers.filter((d) => d.status === "available").length;
-  if (waiting >= 3 && free === 0) out.push({ severity: "high", title: "طلبات بانتظار وما فيه سائق متاح", detail: `${waiting} طلب جديد بدون سائق.` });
+  if (waiting >= 3 && free === 0) out.push({ severity: "high", title: tr("طلبات بانتظار وما فيه سائق متاح"), detail: tr("{0} طلب جديد بدون سائق.", waiting) });
 
   return out.sort((a, b) => (a.severity === b.severity ? 0 : a.severity === "high" ? -1 : 1));
 }
@@ -289,27 +289,27 @@ export type Insight = { icon: string; text: string; action?: { label: string; hr
 export function managementInsights(data: AppData, company: Company): Insight[] {
   const out: Insight[] = [];
   const health = companyHealth(data, company);
-  if (health.score) out.push({ icon: "❤️", text: `مؤشر صحة الشركة ${health.score}/100 (${health.grade}).`, action: { label: "غرفة العمليات", href: "/ops" } });
+  if (health.score) out.push({ icon: "❤️", text: tr("مؤشر صحة الشركة {0}/100 ({1}).", health.score, health.grade), action: { label: tr("غرفة العمليات"), href: "/ops" } });
   const risk = atRiskOrders(data, company.slaMinutes);
   const late = risk.filter((r) => r.level === "late").length;
   const high = risk.filter((r) => r.level === "high").length;
-  if (late || high) out.push({ icon: "⏰", text: `${late} طلب متأخر و${high} طلب متوقع يتأخر.`, action: { label: "شوفها", href: "/ops" } });
+  if (late || high) out.push({ icon: "⏰", text: tr("{0} طلب متأخر و{1} طلب متوقع يتأخر.", late, high), action: { label: tr("شوفها"), href: "/ops" } });
   const waiting = data.orders.filter((o) => o.status === "new").length;
-  if (waiting) out.push({ icon: "📦", text: `${waiting} طلب بانتظار سائق. التوزيع الذكي يقدر يوزعها بضغطة.`, action: { label: "وزّع", href: "/ops" } });
+  if (waiting) out.push({ icon: "📦", text: tr("{0} طلب بانتظار سائق. التوزيع الذكي يقدر يوزعها بضغطة.", waiting), action: { label: tr("وزّع"), href: "/ops" } });
   const open = data.complaints.filter((c) => c.status !== "resolved").length;
-  if (open) out.push({ icon: "📣", text: `${open} شكوى مفتوحة.`, action: { label: "الشكاوى", href: "/complaints" } });
-  for (const a of detectAnomalies(data, company).slice(0, 4)) out.push({ icon: a.severity === "high" ? "🚨" : "⚠️", text: `${a.title} — ${a.detail}`, action: a.driverId ? { label: "السائق", href: `/driver/${a.driverId}` } : undefined });
+  if (open) out.push({ icon: "📣", text: tr("{0} شكوى مفتوحة.", open), action: { label: tr("الشكاوى"), href: "/complaints" } });
+  for (const a of detectAnomalies(data, company).slice(0, 4)) out.push({ icon: a.severity === "high" ? "🚨" : "⚠️", text: `${a.title} — ${a.detail}`, action: a.driverId ? { label: tr("السائق"), href: `/driver/${a.driverId}` } : undefined });
   health.tips.forEach((t) => out.push({ icon: "💡", text: t }));
 
   // أوقات الذروة: أكثر ساعة فيها طلبات آخر 14 يوم
   const hours = new Array(24).fill(0);
   data.orders.filter((o) => o.createdAt >= Date.now() - 14 * DAY).forEach((o) => hours[new Date(o.createdAt).getHours()]++);
   const peak = hours.indexOf(Math.max(...hours));
-  if (hours[peak] >= 5) out.push({ icon: "📈", text: `ساعة الذروة ${peak}:00–${peak + 1}:00. خل أكثر السائقين متصلين هالوقت.` });
+  if (hours[peak] >= 5) out.push({ icon: "📈", text: tr("ساعة الذروة {0}:00–{1}:00. خل أكثر السائقين متصلين هالوقت.", peak, peak + 1) });
 
   const best = earnings(data, company, Date.now() - 7 * DAY).rows.filter((r) => r.deliveries > 0)[0];
-  if (best) out.push({ icon: "🏆", text: `أفضل سائق هالأسبوع: ${best.driver.name} (${best.deliveries} توصيلة).` });
-  if (!out.length) out.push({ icon: "✅", text: "كل شي تمام. ما فيه شي يحتاج انتباهك الحين." });
+  if (best) out.push({ icon: "🏆", text: tr("أفضل سائق هالأسبوع: {0} ({1} توصيلة).", best.driver.name, best.deliveries) });
+  if (!out.length) out.push({ icon: "✅", text: tr("كل شي تمام. ما فيه شي يحتاج انتباهك الحين.") });
   return out;
 }
 
@@ -318,83 +318,83 @@ const has = (q: string, ...words: string[]) => words.some((w) => q.includes(w));
 /** أسئلة الإدارة بلغة عادية — يفهم كلمات مفتاحية ويجاوب من البيانات */
 export function askAssistant(question: string, data: AppData, company: Company): string {
   const q = question.trim().toLowerCase();
-  const fmt = (n: number) => `${n.toFixed(3)} د.ك`;
+  const fmt = (n: number) => tr("{0} د.ك", n.toFixed(3));
   const startToday = new Date();
   startToday.setHours(0, 0, 0, 0);
   const range = has(q, "اليوم") ? startToday.getTime() : has(q, "شهر") ? Date.now() - 30 * DAY : Date.now() - 7 * DAY;
-  const rangeLabel = has(q, "اليوم") ? "اليوم" : has(q, "شهر") ? "آخر 30 يوم" : "آخر 7 أيام";
+  const rangeLabel = has(q, "اليوم") ? tr("اليوم") : has(q, "شهر") ? tr("آخر 30 يوم") : tr("آخر 7 أيام");
   const inRange = data.orders.filter((o) => o.createdAt >= range);
 
   if (has(q, "صحة", "وضع الشركة", "تقييم الشركة", "مؤشر")) {
     const h = companyHealth(data, company);
-    return `مؤشر الصحة ${h.score}/100 (${h.grade}).\n` + h.parts.map((p) => `• ${p.label}: ${p.value}`).join("\n") + (h.tips.length ? "\n\nتوصيات:\n" + h.tips.map((t) => "• " + t).join("\n") : "");
+    return tr("مؤشر الصحة {0}/100 ({1}).\n", h.score, h.grade) + h.parts.map((p) => `• ${p.label}: ${p.value}`).join("\n") + (h.tips.length ? tr("\n\nتوصيات:\n") + h.tips.map((t) => "• " + t).join("\n") : "");
   }
   if (has(q, "متأخر", "تأخير", "تأخر")) {
     const r = atRiskOrders(data, company.slaMinutes);
-    if (!r.length) return "ما فيه طلبات متأخرة أو متوقع تتأخر الحين 👌";
+    if (!r.length) return tr("ما فيه طلبات متأخرة أو متوقع تتأخر الحين 👌");
     return r
       .slice(0, 8)
-      .map((x) => `• #${x.order.number}: ${x.level === "late" ? "متأخر" : "متوقع يتأخر"} — مضى ${x.elapsed} د، المتوقع ${x.expectedTotal} د (${x.reason})`)
+      .map((x) => tr("• #{0}: {1} — مضى {2} د، المتوقع {3} د ({4})", x.order.number, x.level === "late" ? "متأخر" : "متوقع يتأخر", x.elapsed, x.expectedTotal, x.reason))
       .join("\n");
   }
   if (has(q, "أرباح", "ربح", "دخل", "عمول", "فلوس", "مبيعات")) {
     const e = earnings(data, company, range);
     return (
-      `${rangeLabel}:\n• رسوم التوصيل: ${fmt(e.totalFees)}\n• نصيب السائقين: ${fmt(e.totalDriver)}\n• للشركة من الرسوم: ${fmt(e.companyFromFees)}\n• عمولة المطاعم: ${fmt(e.restaurantCommission)}\n• صافي الشركة: ${fmt(e.companyNet)}`
+      tr("{0}:\n• رسوم التوصيل: {1}\n• نصيب السائقين: {2}\n• للشركة من الرسوم: {3}\n• عمولة المطاعم: {4}\n• صافي الشركة: {5}", rangeLabel, fmt(e.totalFees), fmt(e.totalDriver), fmt(e.companyFromFees), fmt(e.restaurantCommission), fmt(e.companyNet))
     );
   }
   if (has(q, "أفضل سائق", "احسن سائق", "أحسن سائق", "أنشط")) {
     const rows = earnings(data, company, range).rows.filter((r) => r.deliveries);
     const speed = driverSpeed(inRange);
-    if (!rows.length) return `ما فيه توصيلات ${rangeLabel}.`;
+    if (!rows.length) return tr("ما فيه توصيلات {0}.", rangeLabel);
     return rows
       .slice(0, 5)
-      .map((r, i) => `${i + 1}. ${r.driver.name}: ${r.deliveries} توصيلة${speed.get(r.driver.id) ? ` · متوسط ${Math.round(speed.get(r.driver.id)!)} د` : ""}`)
+      .map((r, i) => tr("{0}. {1}: {2} توصيلة", i + 1, r.driver.name, r.deliveries) + (speed.get(r.driver.id) ? " · " + tr("متوسط {0} د", Math.round(speed.get(r.driver.id)!)) : ""))
       .join("\n");
   }
   if (has(q, "مين يوصل", "أنسب سائق", "انسب سائق", "مين أعين", "اختار سائق")) {
     const ranked = rankDrivers(data.drivers, data.orders, undefined, undefined, data.ratings).slice(0, 3);
-    if (!ranked.length) return "ما فيه سائق متصل الحين.";
-    return "الأنسب الحين:\n" + ranked.map((r, i) => `${i + 1}. ${r.driver.name} — ${r.activeCount} طلب نشط${r.reasons.length ? " · " + r.reasons.join("، ") : ""}`).join("\n");
+    if (!ranked.length) return tr("ما فيه سائق متصل الحين.");
+    return tr("الأنسب الحين:\n") + ranked.map((r, i) => tr("{0}. {1} — {2} طلب نشط{3}", i + 1, r.driver.name, r.activeCount, r.reasons.length ? " · " + r.reasons.join("، ") : "")).join("\n");
   }
   if (has(q, "شكو", "شكاوى")) {
     const open = data.complaints.filter((c) => c.status !== "resolved");
     const byCat = new Map<string, number>();
     data.complaints.filter((c) => c.createdAt >= range).forEach((c) => byCat.set(c.category, (byCat.get(c.category) ?? 0) + 1));
-    return `${open.length} شكوى مفتوحة.\n${rangeLabel}: ` + ([...byCat].map(([k, v]) => `${complaintCategory[k] ?? k} ${v}`).join("، ") || "ما فيه شكاوى");
+    return tr("{0} شكوى مفتوحة.\n{1}: ", open.length, rangeLabel) + ([...byCat].map(([k, v]) => `${complaintCategory[k] ?? k} ${v}`).join(tr("، ")) || tr("ما فيه شكاوى"));
   }
   if (has(q, "إلغاء", "ملغي", "الغاء")) {
     const c = inRange.filter((o) => o.status === "cancelled");
     const reasons = new Map<string, number>();
-    c.forEach((o) => reasons.set(o.cancelReason || "بدون سبب", (reasons.get(o.cancelReason || "بدون سبب") ?? 0) + 1));
-    return `${c.length} طلب ملغي ${rangeLabel} من ${inRange.length}.` + (reasons.size ? "\nالأسباب: " + [...reasons].map(([k, v]) => `${k} (${v})`).join("، ") : "");
+    c.forEach((o) => reasons.set(o.cancelReason || tr("بدون سبب"), (reasons.get(o.cancelReason || tr("بدون سبب")) ?? 0) + 1));
+    return tr("{0} طلب ملغي {1} من {2}.", c.length, rangeLabel, inRange.length) + (reasons.size ? tr("\nالأسباب: ") + [...reasons].map(([k, v]) => `${k} (${v})`).join(tr("، ")) : "");
   }
   if (has(q, "مخالف")) {
     const v = data.violations.filter((x) => x.createdAt >= range);
     const per = new Map<string, number>();
     v.forEach((x) => per.set(x.driverId, (per.get(x.driverId) ?? 0) + x.points));
-    return `${v.length} مخالفة ${rangeLabel}.\n` + [...per].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, p]) => `• ${data.drivers.find((d) => d.id === id)?.name ?? "؟"}: ${p} نقطة`).join("\n");
+    return tr("{0} مخالفة {1}.\n", v.length, rangeLabel) + [...per].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, p]) => tr("• {0}: {1} نقطة", data.drivers.find((d) => d.id === id)?.name ?? "؟", p)).join("\n");
   }
   if (has(q, "غير طبيعي", "مشاكل", "تنبيه", "شذوذ", "شنو الوضع", "ملخص")) {
     const a = detectAnomalies(data, company);
     const ins = managementInsights(data, company);
-    return (a.length ? a.map((x) => `• ${x.title}: ${x.detail}`).join("\n") : "ما فيه أداء غير طبيعي.") + "\n\n" + ins.slice(0, 4).map((i) => `${i.icon} ${i.text}`).join("\n");
+    return (a.length ? a.map((x) => `• ${x.title}: ${x.detail}`).join("\n") : tr("ما فيه أداء غير طبيعي.")) + "\n\n" + ins.slice(0, 4).map((i) => `${i.icon} ${i.text}`).join("\n");
   }
   if (has(q, "طلب", "كم")) {
     const d = inRange.filter((o) => o.status === "delivered");
     const avg = d.filter((o) => o.deliveredAt).map((o) => (o.deliveredAt! - o.createdAt) / 60000);
-    return `${rangeLabel}: ${inRange.length} طلب، ${d.length} تم تسليمه، ${inRange.filter(active).length} نشط.` + (avg.length ? `\nمتوسط التوصيل ${Math.round(avg.reduce((a, b) => a + b, 0) / avg.length)} دقيقة.` : "");
+    return tr("{0}: {1} طلب، {2} تم تسليمه، {3} نشط.", rangeLabel, inRange.length, d.length, inRange.filter(active).length) + (avg.length ? tr("\nمتوسط التوصيل {0} دقيقة.", Math.round(avg.reduce((a, b) => a + b, 0) / avg.length)) : "");
   }
-  return "جرّب تسأل: «شنو وضع الشركة؟»، «الطلبات المتأخرة»، «أرباح الشهر»، «أفضل سائق هالأسبوع»، «مين أنسب سائق؟»، «الشكاوى»، «الإلغاءات اليوم»، «المخالفات».";
+  return tr("جرّب تسأل: «شنو وضع الشركة؟»، «الطلبات المتأخرة»، «أرباح الشهر»، «أفضل سائق هالأسبوع»، «مين أنسب سائق؟»، «الشكاوى»، «الإلغاءات اليوم»، «المخالفات».");
 }
 
-export const complaintCategory: Record<string, string> = {
+export const complaintCategory: Record<string, string> = trDeep({
   late: "تأخير",
   driver: "السائق",
   order: "الطلب",
   payment: "الدفع",
   other: "أخرى",
-};
+});
 
 export const violationType: Record<string, string> = labels({
   late: "vt_late",

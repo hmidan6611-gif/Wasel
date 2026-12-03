@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { t } from "../i18n";
+import { t, tr } from "../i18n";
 import React from "react";
 import {
   ActivityIndicator,
@@ -194,7 +194,7 @@ export function PickList<T extends string>({
   options,
   value,
   onChange,
-  placeholder = "بحث...",
+  placeholder = tr("بحث..."),
   max = 6,
   collapse = false,
 }: {
@@ -243,8 +243,8 @@ export function PickList<T extends string>({
           </View>
         </Pressable>
       ))}
-      {hidden > 0 && <Text style={[s.muted, { marginTop: 4 }]}>و{hidden} غيرهم… اكتب للبحث</Text>}
-      {query && matches.length === 0 && <Text style={[s.muted, { marginTop: 4 }]}>ما فيه نتائج</Text>}
+      {hidden > 0 && <Text style={[s.muted, { marginTop: 4 }]}>{tr("و")}{hidden}{" "}{tr("غيرهم… اكتب للبحث")}</Text>}
+      {query && matches.length === 0 && <Text style={[s.muted, { marginTop: 4 }]}>{tr("ما فيه نتائج")}</Text>}
     </View>
   );
 }
@@ -430,7 +430,7 @@ export function ReasonModal({
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
             {reasons.map((r, i) => (
               <Pressable key={r} onPress={() => setPicked(picked === r ? "" : r)} style={[s.chip, picked === r && s.chipActive]}>
-                <Text style={[s.chipText, picked === r && { color: "#fff" }]}>{reasonLabels?.[i] ?? r}</Text>
+                <Text style={[s.chipText, picked === r && { color: "#fff" }]}>{reasonLabels?.[i] ?? tr(r)}</Text>
               </Pressable>
             ))}
           </View>

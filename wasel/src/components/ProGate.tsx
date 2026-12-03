@@ -1,3 +1,4 @@
+import { tr } from "../i18n";
 import { router } from "expo-router";
 import { Text, View } from "react-native";
 import { useAuth, usePermissions } from "../auth";
@@ -13,11 +14,11 @@ export function ProGate({ feature, children, compact }: { feature: string; child
   const body = (
     <Card style={{ backgroundColor: colors.purpleBg, borderColor: colors.purpleBorder }}>
       <Title style={{ color: colors.purple }}>⭐ {feature}</Title>
-      <Text style={s.text}>هذي الميزة ضمن الباقة الاحترافية. باقتك الحالية: {planLabel[company.plan]}.</Text>
+      <Text style={s.text}>{tr("هذي الميزة ضمن الباقة الاحترافية. باقتك الحالية:")}{" "}{planLabel[company.plan]}.</Text>
       {isAdmin ? (
-        <Button label="ترقية الباقة" icon="rocket-outline" onPress={() => router.push("/billing")} style={{ marginTop: 10 }} />
+        <Button label={tr("ترقية الباقة")} icon="rocket-outline" onPress={() => router.push("/billing")} style={{ marginTop: 10 }} />
       ) : (
-        <Muted style={{ marginTop: 6 }}>اطلب من مدير الشركة ترقية الباقة.</Muted>
+        <Muted style={{ marginTop: 6 }}>{tr("اطلب من مدير الشركة ترقية الباقة.")}</Muted>
       )}
     </Card>
   );

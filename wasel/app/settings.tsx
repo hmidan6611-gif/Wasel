@@ -5,7 +5,7 @@ import { roleLabel, useAuth, usePermissions } from "../src/auth";
 import { Badge, Button, Card, Field, Muted, Row, s, Segmented, Title } from "../src/components/ui";
 import { confirm, notify } from "../src/confirm";
 import { LanguagePicker } from "../src/components/LanguagePicker";
-import { t } from "../src/i18n";
+import { t, tr } from "../src/i18n";
 import { clearCache, useStore } from "../src/store";
 import { supabase } from "../src/supabase";
 import { colors } from "../src/theme";
@@ -43,19 +43,19 @@ export default function Settings() {
 
   const approve = async (a: Approve) => {
     const { error } = await supabase.rpc("approve_staff", { p_user: a.user.user_id, p_role: a.role, p_driver: a.role === "driver" && a.driver ? a.driver : null, p_phone: a.phone });
-    if (error) return notify("خطأ", error.message);
+    if (error) return notify(tr("خطأ"), error.message);
     setApproving(null);
     loadStaff();
     reload();
   };
   const suspend = async (id: string) => {
     const { error } = await supabase.from("staff").update({ approved: false }).eq("user_id", id);
-    if (error) notify("خطأ", error.message);
+    if (error) notify(tr("خطأ"), error.message);
     loadStaff();
   };
   const removeStaff = async (id: string) => {
     const { error } = await supabase.from("staff").delete().eq("user_id", id);
-    if (error) notify("خطأ", error.message);
+    if (error) notify(tr("خطأ"), error.message);
     loadStaff();
   };
   const pending = staff.filter((m) => !m.approved).length;
@@ -74,7 +74,7 @@ export default function Settings() {
         </Muted>
         {isManager && (
           <Text style={[s.text, { marginTop: 8 }]}>
-            الطلبات: {orders.length} · السائقين: {drivers.length} · العملاء: {customers.length} · المطاعم: {restaurants.length}
+            {tr("الطلبات:")}{" "}{orders.length}{" "}{tr("· السائقين:")}{" "}{drivers.length}{" "}{tr("· العملاء:")}{" "}{customers.length}{" "}{tr("· المطاعم:")}{" "}{restaurants.length}
           </Text>
         )}
         <Row style={{ marginTop: 12 }}>
@@ -93,25 +93,25 @@ export default function Settings() {
         </Card>
       )}
 
-      {isAdmin && <Button label="الاشتراك والفواتير" icon="card-outline" variant="outline" onPress={() => router.push("/billing")} style={{ marginBottom: 12 }} />}
-      {isAdmin && <Button label="إعدادات الشركة والصلاحيات والعمولات" icon="business-outline" onPress={() => router.push("/company")} style={{ marginBottom: 12 }} />}
-      {isManager && <Button label="💵 تحصيل الكاش من السائقين" variant="outline" onPress={() => router.push("/cash")} style={{ marginBottom: 12 }} />}
+      {isAdmin && <Button label={tr("الاشتراك والفواتير")} icon="card-outline" variant="outline" onPress={() => router.push("/billing")} style={{ marginBottom: 12 }} />}
+      {isAdmin && <Button label={tr("إعدادات الشركة والصلاحيات والعمولات")} icon="business-outline" onPress={() => router.push("/company")} style={{ marginBottom: 12 }} />}
+      {isManager && <Button label={tr("💵 تحصيل الكاش من السائقين")} variant="outline" onPress={() => router.push("/cash")} style={{ marginBottom: 12 }} />}
       {isManager && (
         <Row style={{ marginBottom: 12 }}>
-          <Button label="الشكاوى" variant="outline" icon="megaphone-outline" onPress={() => router.push("/complaints")} style={{ flex: 1 }} />
-          <Button label="غرفة العمليات" variant="outline" icon="pulse-outline" onPress={() => router.push("/ops")} style={{ flex: 1 }} />
+          <Button label={tr("الشكاوى")} variant="outline" icon="megaphone-outline" onPress={() => router.push("/complaints")} style={{ flex: 1 }} />
+          <Button label={tr("غرفة العمليات")} variant="outline" icon="pulse-outline" onPress={() => router.push("/ops")} style={{ flex: 1 }} />
         </Row>
       )}
-      {isPlatformAdmin && <Button label="🛡️ إدارة منصة واصل (كل الشركات)" variant="outline" onPress={() => router.push("/platform")} style={{ marginBottom: 12 }} />}
+      {isPlatformAdmin && <Button label={tr("🛡️ إدارة منصة واصل (كل الشركات)")} variant="outline" onPress={() => router.push("/platform")} style={{ marginBottom: 12 }} />}
 
       {isManager && (
         <Card>
           <Row>
-            <Title>الموظفين والسائقين</Title>
-            {pending > 0 && <Badge label={`${pending} بانتظار`} color={colors.warning} />}
+            <Title>{tr("الموظفين والسائقين")}</Title>
+            {pending > 0 && <Badge label={tr("{0} بانتظار", pending)} color={colors.warning} />}
           </Row>
           <Muted style={{ marginBottom: 8 }}>
-            رمز الدعوة: <Text style={[s.bold, { color: colors.primary }]}>{company.inviteCode}</Text> — أي أحد ينضم بالرمز يظهر هنا، وما يدخل إلا بعد موافقتك.
+            {tr("رمز الدعوة:")}<Text style={[s.bold, { color: colors.primary }]}>{company.inviteCode}</Text>{tr("— أي أحد ينضم بالرمز يظهر هنا، وما يدخل إلا بعد موافقتك.")}
           </Muted>
           {staff.map((m) => {
             const self = m.user_id === session?.user.id;
@@ -121,60 +121,60 @@ export default function Settings() {
                 <Row>
                   <View style={{ flex: 1 }}>
                     <Text style={s.text} numberOfLines={1}>
-                      {m.name || m.email} {self ? "(أنت)" : ""}
+                      {m.name || m.email} {self ? tr("(أنت)") : ""}
                     </Text>
                     <Text style={s.muted} numberOfLines={1}>
                       {m.email} · {roleLabel[m.role]}
                       {linked ? ` · 🛵 ${linked.name}` : ""}
                     </Text>
                   </View>
-                  <Badge label={m.approved ? "معتمد" : "بانتظار الموافقة"} color={m.approved ? colors.success : colors.warning} />
+                  <Badge label={m.approved ? tr("معتمد") : tr("بانتظار الموافقة")} color={m.approved ? colors.success : colors.warning} />
                 </Row>
                 {!self && isAdmin && m.role !== "owner" && (
                   <Row style={{ justifyContent: "flex-start", marginTop: 8, flexWrap: "wrap" }}>
                     <Button
-                      label={m.approved ? "تغيير الدور" : "موافقة"}
+                      label={m.approved ? tr("تغيير الدور") : tr("موافقة")}
                       icon={m.approved ? "swap-horizontal" : "checkmark"}
                       variant={m.approved ? "outline" : "primary"}
                       onPress={() => setApproving({ user: m, role: m.role === "owner" ? "dispatcher" : m.role, driver: linked?.id ?? "", phone: "" })}
                     />
-                    {m.approved && <Button label="إيقاف" variant="ghost" onPress={() => suspend(m.user_id)} />}
-                    <Button label="حذف" variant="ghost" onPress={() => confirm("حذف الحساب", `تبي تحذف ${m.email} من الشركة؟`, () => removeStaff(m.user_id), "حذف")} />
+                    {m.approved && <Button label={tr("إيقاف")} variant="ghost" onPress={() => suspend(m.user_id)} />}
+                    <Button label={tr("حذف")} variant="ghost" onPress={() => confirm(tr("حذف الحساب"), tr("تبي تحذف {0} من الشركة؟", m.email), () => removeStaff(m.user_id), tr("حذف"))} />
                   </Row>
                 )}
                 {approving?.user.user_id === m.user_id && (
                   <View style={{ marginTop: 10, padding: 12, backgroundColor: colors.bg, borderRadius: 12 }}>
-                    <Text style={s.label}>الدور والصلاحيات</Text>
+                    <Text style={s.label}>{tr("الدور والصلاحيات")}</Text>
                     <Segmented
                       options={[
-                        { value: "driver", label: "سائق" },
-                        { value: "dispatcher", label: "موظف عمليات" },
-                        { value: "admin", label: "مدير" },
+                        { value: "driver", label: tr("سائق") },
+                        { value: "dispatcher", label: tr("موظف عمليات") },
+                        { value: "admin", label: tr("مدير") },
                       ]}
                       value={approving.role}
                       onChange={(role) => setApproving({ ...approving, role })}
                     />
                     <Muted style={{ marginVertical: 6 }}>
                       {approving.role === "driver"
-                        ? "السائق يشوف طلباته بس، يقبل أو يرفض، ويحدّث الحالة ويثبت التسليم."
+                        ? tr("السائق يشوف طلباته بس، يقبل أو يرفض، ويحدّث الحالة ويثبت التسليم.")
                         : approving.role === "dispatcher"
-                          ? "موظف العمليات يدير الطلبات والسائقين والعملاء."
-                          : "المدير له كل الصلاحيات: الإعدادات والموظفين والعمولات."}
+                          ? tr("موظف العمليات يدير الطلبات والسائقين والعملاء.")
+                          : tr("المدير له كل الصلاحيات: الإعدادات والموظفين والعمولات.")}
                     </Muted>
                     {approving.role === "driver" && (
                       <>
-                        <Text style={s.label}>ربطه بسائق</Text>
+                        <Text style={s.label}>{tr("ربطه بسائق")}</Text>
                         <Segmented
-                          options={[{ value: "", label: "➕ سائق جديد" }, ...unlinked.concat(linked ? [linked] : []).map((d) => ({ value: d.id, label: d.name }))]}
+                          options={[{ value: "", label: tr("➕ سائق جديد") }, ...unlinked.concat(linked ? [linked] : []).map((d) => ({ value: d.id, label: d.name }))]}
                           value={approving.driver}
                           onChange={(driver) => setApproving({ ...approving, driver })}
                         />
-                        {!approving.driver && <Field label="رقم جوال السائق" value={approving.phone} onChangeText={(phone) => setApproving({ ...approving, phone })} keyboardType="phone-pad" />}
+                        {!approving.driver && <Field label={tr("رقم جوال السائق")} value={approving.phone} onChangeText={(phone) => setApproving({ ...approving, phone })} keyboardType="phone-pad" />}
                       </>
                     )}
                     <Row style={{ marginTop: 8 }}>
-                      <Button label="إلغاء" variant="ghost" onPress={() => setApproving(null)} style={{ flex: 1 }} />
-                      <Button label="حفظ" icon="checkmark" onPress={() => approve(approving)} style={{ flex: 1 }} />
+                      <Button label={tr("إلغاء")} variant="ghost" onPress={() => setApproving(null)} style={{ flex: 1 }} />
+                      <Button label={tr("حفظ")} icon="checkmark" onPress={() => approve(approving)} style={{ flex: 1 }} />
                     </Row>
                   </View>
                 )}
@@ -185,14 +185,14 @@ export default function Settings() {
       )}
 
       {isManager && isEmpty && (
-        <Button label="إضافة بيانات تجريبية (مطاعم وعملاء وسائقين)" variant="outline" icon="sparkles-outline" onPress={addDemoData} style={{ marginBottom: 12 }} />
+        <Button label={tr("إضافة بيانات تجريبية (مطاعم وعملاء وسائقين)")} variant="outline" icon="sparkles-outline" onPress={addDemoData} style={{ marginBottom: 12 }} />
       )}
       {isManager && !isEmpty && orders.length === 0 && (
         <Button
-          label="إضافة طلبات تجريبية (آخر 14 يوم)"
+          label={tr("إضافة طلبات تجريبية (آخر 14 يوم)")}
           variant="outline"
           icon="sparkles-outline"
-          onPress={() => confirm("طلبات تجريبية", "بنضيف 60 طلب تجريبي مسلّم لآخر 14 يوم عشان تجرب التقارير. تكمل؟", addDemoOrders, "إضافة")}
+          onPress={() => confirm(tr("طلبات تجريبية"), tr("بنضيف 60 طلب تجريبي مسلّم لآخر 14 يوم عشان تجرب التقارير. تكمل؟"), addDemoOrders, tr("إضافة"))}
           style={{ marginBottom: 12 }}
         />
       )}
@@ -209,7 +209,7 @@ export default function Settings() {
         }
       />
 
-      <Muted style={{ marginTop: 24 }}>{session?.user.email} · واصل — {t("app_tagline")} 3.6.0</Muted>
+      <Muted style={{ marginTop: 24 }}>{session?.user.email}{" "}{tr("· واصل —")}{" "}{t("app_tagline")} 3.7.0</Muted>
     </ScrollView>
   );
 }

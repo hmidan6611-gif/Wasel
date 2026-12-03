@@ -11,13 +11,14 @@ import { AddressView } from "../../src/components/AddressView";
 import { Badge, Button, Card, Divider, Empty, IconButton, Muted, ReasonModal, Row, s, Stars, Title } from "../../src/components/ui";
 import { navigationUrl } from "../../src/kuwait";
 import { confirm, notify } from "../../src/confirm";
-import { inArabic, t } from "../../src/i18n";
+import { inArabic, t, tr } from "../../src/i18n";
 import { useStore } from "../../src/store";
 import { colors, driverStatusColor, driverStatusLabel, F, formatDate, formatMoney, formatTime, orderStatusColor, orderStatusLabel } from "../../src/theme";
 import type { OrderStatus } from "../../src/types";
 import { etaMinutes, formatDuration, formatKm, isLate, minutesSince, rankDrivers, trackingLink, whatsappUrl } from "../../src/utils";
 
 const steps: OrderStatus[] = ["new", "assigned", "picked", "delivered"];
+// قيم تنحفظ بالعربي، والعرض يترجم
 const cancelReasons = ["العميل ألغى", "المطعم مسكّر / ما عنده الطلب", "ما فيه سائق", "عنوان غلط", "العميل ما يرد", "طلب مكرر"];
 
 export default function OrderDetails() {
@@ -65,16 +66,16 @@ export default function OrderDetails() {
 
   const receipt = () =>
     inArabic(() => [
-      `🧾 طلب #${order.number}`,
-      `المطعم: ${restaurant?.name ?? "-"}`,
-      `العميل: ${customer?.name ?? "-"} ${customer?.phone ?? ""}`,
-      `العنوان: ${order.address}`,
-      `المحتوى: ${order.items}`,
-      order.notes ? `ملاحظات: ${order.notes}` : "",
-      `قيمة الطلب: ${formatMoney(order.amount)}`,
-      `التوصيل: ${formatMoney(order.deliveryFee)}`,
-      `الإجمالي: ${formatMoney(order.amount + order.deliveryFee)} (${order.paymentMethod === "cash" ? "كاش عند الاستلام" : "مدفوع مسبقاً"})`,
-      driver ? `السائق: ${driver.name}` : "",
+      tr("🧾 طلب #{0}", order.number),
+      tr("المطعم: {0}", restaurant?.name ?? "-"),
+      tr("العميل: {0} {1}", customer?.name ?? "-", customer?.phone ?? ""),
+      tr("العنوان: {0}", order.address),
+      tr("المحتوى: {0}", order.items),
+      order.notes ? tr("ملاحظات: {0}", order.notes) : "",
+      tr("قيمة الطلب: {0}", formatMoney(order.amount)),
+      tr("التوصيل: {0}", formatMoney(order.deliveryFee)),
+      tr("الإجمالي: {0} ({1})", formatMoney(order.amount + order.deliveryFee), order.paymentMethod === "cash" ? "كاش عند الاستلام" : "مدفوع مسبقاً"),
+      driver ? tr("السائق: {0}", driver.name) : "",
     ]
       .filter(Boolean)
       .join("\n"));
@@ -87,9 +88,9 @@ export default function OrderDetails() {
   };
 
   const copyLink = async () => {
-    if (!link) return notify("رابط التتبع", "حط رابط نسخة الويب في EXPO_PUBLIC_TRACK_BASE_URL عشان يشتغل رابط التتبع (شوف README).");
+    if (!link) return notify(tr("رابط التتبع"), tr("حط رابط نسخة الويب في EXPO_PUBLIC_TRACK_BASE_URL عشان يشتغل رابط التتبع (شوف README)."));
     await Clipboard.setStringAsync(link);
-    notify("تم النسخ", "رابط التتبع صار في الحافظة.");
+    notify(tr("تم النسخ"), tr("رابط التتبع صار في الحافظة."));
   };
 
   return (
@@ -133,11 +134,11 @@ export default function OrderDetails() {
         {!closed && <Muted>{t("elapsed_x", { x: formatDuration(minutesSince(order.createdAt)) })}</Muted>}
         {risk && isManager && (
           <Muted style={{ marginTop: 4, color: risk.level === "ok" ? colors.success : risk.level === "medium" ? colors.warning : colors.danger }}>
-            ⏱️ الوصول المتوقع خلال ~{risk.remaining} د (الإجمالي {risk.expectedTotal} د من {company.slaMinutes}) · {risk.reason}
+            {tr("⏱️ الوصول المتوقع خلال ~")}{risk.remaining}{" "}{tr("د (الإجمالي")}{" "}{risk.expectedTotal}{" "}{tr("د من")}{" "}{company.slaMinutes}) · {risk.reason}
           </Muted>
         )}
         {order.status === "assigned" && !order.acceptedAt && <Muted style={{ marginTop: 4, color: colors.purple }}>{t("waiting_accept_full")}</Muted>}
-        {order.status === "cancelled" && order.cancelReason ? <Muted style={{ marginTop: 4, color: colors.danger }}>{t("cancel_reason_x", { x: order.cancelReason })}</Muted> : null}
+        {order.status === "cancelled" && order.cancelReason ? <Muted style={{ marginTop: 4, color: colors.danger }}>{t("cancel_reason_x", { x: tr(order.cancelReason) })}</Muted> : null}
       </Card>
 
       {order.status === "assigned" && (
@@ -156,13 +157,13 @@ export default function OrderDetails() {
         <Card>
           <Row>
             <View style={{ flex: 1 }}>
-              <Text style={s.bold}>🔐 رمز التسليم</Text>
-              <Muted>يعطيه العميل للسائق عند الاستلام{company.requireOtp ? " (إلزامي)" : ""}</Muted>
+              <Text style={s.bold}>{tr("🔐 رمز التسليم")}</Text>
+              <Muted>{tr("يعطيه العميل للسائق عند الاستلام")}{company.requireOtp ? tr(" (إلزامي)") : ""}</Muted>
             </View>
             {code ? (
               <Text style={{ fontSize: 26, fontFamily: F.bold, letterSpacing: 6, color: colors.primary }}>{code}</Text>
             ) : (
-              <Button label="إظهار" variant="outline" onPress={async () => setCode((await getDeliveryCode(order.id)) ?? "----")} style={{ paddingVertical: 8 }} />
+              <Button label={tr("إظهار")} variant="outline" onPress={async () => setCode((await getDeliveryCode(order.id)) ?? "----")} style={{ paddingVertical: 8 }} />
             )}
           </Row>
         </Card>
@@ -273,7 +274,7 @@ export default function OrderDetails() {
           <Row>
             <Pressable onPress={() => router.push(`/driver/${driver.id}`)} style={{ flex: 1 }}>
               <Text style={s.bold}>{driver.name}</Text>
-              <Muted>{driver.vehicle}</Muted>
+              <Muted>{tr(driver.vehicle)}</Muted>
             </Pressable>
             <Row>
               <Badge label={driverStatusLabel[driver.status]} color={driverStatusColor[driver.status]} />
@@ -288,14 +289,14 @@ export default function OrderDetails() {
           <>
             {!driver && best && (
               <Button
-                label={`تعيين الأنسب: ${best.driver.name}${best.km != null ? ` (${formatKm(best.km)})` : ""}`}
+                label={tr("تعيين الأنسب: {0}", best.driver.name) + (best.km != null ? ` (${formatKm(best.km)})` : "")}
                 icon="flash-outline"
                 onPress={() => assignDriver(order.id, best.driver.id)}
                 style={{ marginTop: 12 }}
               />
             )}
-            <Text style={[s.muted, { marginTop: 12, marginBottom: 6 }]}>{driver ? "تغيير السائق:" : "أو اختر سائق:"}</Text>
-            {ranked.length === 0 && <Muted>ما فيه سائقين متصلين.</Muted>}
+            <Text style={[s.muted, { marginTop: 12, marginBottom: 6 }]}>{driver ? tr("تغيير السائق:") : tr("أو اختر سائق:")}</Text>
+            {ranked.length === 0 && <Muted>{tr("ما فيه سائقين متصلين.")}</Muted>}
             {ranked.map((r) => (
               <Pressable
                 key={r.driver.id}
@@ -308,8 +309,8 @@ export default function OrderDetails() {
                 <View style={{ flex: 1 }}>
                   <Text style={s.text}>{r.driver.name}</Text>
                   <Muted>
-                    {r.km != null ? `${formatKm(r.km)} · ~${etaMinutes(r.km)} د للمطعم` : "الموقع غير معروف"}
-                    {r.activeCount ? ` · معه ${r.activeCount} طلب` : ""}
+                    {r.km != null ? tr("{0} · ~{1} د للمطعم", formatKm(r.km), etaMinutes(r.km)) : tr("الموقع غير معروف")}
+                    {r.activeCount ? tr(" · معه {0} طلب", r.activeCount) : ""}
                     {r.rating != null ? ` · ${r.rating.toFixed(1)}★` : ""}
                   </Muted>
                   {r.reasons.length > 0 && <Muted style={{ color: colors.success }}>{r.reasons.join(" · ")}</Muted>}
@@ -319,10 +320,10 @@ export default function OrderDetails() {
             ))}
             {driver && order.status === "assigned" && (
               <Button
-                label="إلغاء تعيين السائق"
+                label={tr("إلغاء تعيين السائق")}
                 variant="ghost"
                 icon="person-remove-outline"
-                onPress={() => confirm("إلغاء التعيين", `تشيل ${driver.name} من الطلب؟ الطلب بيرجع "جديد".`, () => unassignDriver(order.id), "نعم")}
+                onPress={() => confirm(tr("إلغاء التعيين"), tr("تشيل {0} من الطلب؟ الطلب بيرجع \"جديد\".", driver.name), () => unassignDriver(order.id), tr("نعم"))}
               />
             )}
           </>
@@ -340,7 +341,7 @@ export default function OrderDetails() {
                   {eventLabel[e.type] ?? e.type}
                   {e.driverId ? ` — ${drivers.find((d) => d.id === e.driverId)?.name ?? ""}` : ""}
                 </Text>
-                {e.note ? <Muted>{e.note}</Muted> : null}
+                {e.note ? <Muted>{tr(e.note)}</Muted> : null}
               </View>
             </Row>
           ))}
@@ -349,11 +350,11 @@ export default function OrderDetails() {
 
       <Button label={t("send_status")} variant="outline" icon="logo-whatsapp" onPress={sendToCustomer} style={{ marginBottom: 10 }} />
       <Row style={{ marginBottom: 10 }}>
-        {isManager && <Button label="نسخ رابط التتبع" variant="outline" icon="link-outline" onPress={copyLink} style={{ flex: 1 }} />}
+        {isManager && <Button label={tr("نسخ رابط التتبع")} variant="outline" icon="link-outline" onPress={copyLink} style={{ flex: 1 }} />}
         <Button label={t("share_receipt")} variant="outline" icon="document-text-outline" onPress={() => Share.share({ message: receipt() })} style={{ flex: 1 }} />
       </Row>
       {isManager && <Button
-        label="إعادة نفس الطلب"
+        label={tr("إعادة نفس الطلب")}
         variant="outline"
         icon="repeat-outline"
         onPress={() => router.push({ pathname: "/order/new", params: { from: order.id } })}
@@ -362,7 +363,7 @@ export default function OrderDetails() {
 
       {!closed && isManager && (
         <Button
-          label="إلغاء الطلب"
+          label={tr("إلغاء الطلب")}
           variant="danger"
           icon="close-circle-outline"
           onPress={() => setCancelling(true)}
@@ -370,9 +371,9 @@ export default function OrderDetails() {
       )}
       <ReasonModal
         visible={cancelling}
-        title={`إلغاء طلب #${order.number}`}
+        title={tr("إلغاء طلب #{0}", order.number)}
         reasons={cancelReasons}
-        confirmLabel="إلغاء الطلب"
+        confirmLabel={tr("إلغاء الطلب")}
         danger
         onClose={() => setCancelling(false)}
         onSubmit={(reason) => {
@@ -381,7 +382,7 @@ export default function OrderDetails() {
         }}
       />
       {order.status === "cancelled" && isManager && (
-        <Button label="إرجاع الطلب (إلغاء الإلغاء)" variant="ghost" icon="arrow-undo-outline" onPress={() => setOrderStatus(order.id, order.driverId ? "assigned" : "new")} />
+        <Button label={tr("إرجاع الطلب (إلغاء الإلغاء)")} variant="ghost" icon="arrow-undo-outline" onPress={() => setOrderStatus(order.id, order.driverId ? "assigned" : "new")} />
       )}
     </ScrollView>
   );

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Linking, Text, View } from "react-native";
 import { useCash } from "../cash";
 import { notify } from "../confirm";
-import { getLang, t } from "../i18n";
+import { getLang, t, tr } from "../i18n";
 import { navigationUrl } from "../kuwait";
 import { bestRoute } from "../insights";
 import { setupNotifications } from "../notifications";
@@ -17,6 +17,7 @@ import { OrderCard } from "./OrderCard";
 import { Badge, Button, Card, Muted, ReasonModal, Row, s, Segmented, Title } from "./ui";
 
 // السبب ينحفظ بالعربي (للإدارة) ويظهر للسائق بلغته
+// قيم تنحفظ بالعربي، والعرض يترجم
 const rejectReasons = ["بعيد عني", "عندي طلبات كثيرة", "مشكلة بالمركبة", "انتهى دوامي", "ظرف طارئ"];
 const rejectKeys = ["rr_far", "rr_busy", "rr_vehicle", "rr_shift", "rr_emergency"] as const;
 

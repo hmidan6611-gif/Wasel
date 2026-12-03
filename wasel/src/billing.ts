@@ -1,3 +1,4 @@
+import { trDeep, tr } from "./i18n";
 import type { BillingCycle, Company, Plan } from "./types";
 
 export type SubState = "trialing" | "active" | "grace" | "expired";
@@ -28,23 +29,23 @@ export function daysLeft(c: Company, now = Date.now()): number {
   return Math.max(0, Math.ceil((end - now) / DAY));
 }
 
-export const planLabel: Record<Plan, string> = {
+export const planLabel: Record<Plan, string> = trDeep({
   trial: "تجربة مجانية",
   basic: "الأساسية",
   pro: "الاحترافية",
   enterprise: "المؤسسات",
-};
+});
 
-export const cycleLabel: Record<BillingCycle, string> = { monthly: "شهري", yearly: "سنوي" };
+export const cycleLabel: Record<BillingCycle, string> = trDeep({ monthly: "شهري", yearly: "سنوي" });
 
-export const stateLabel: Record<SubState, string> = {
+export const stateLabel: Record<SubState, string> = trDeep({
   trialing: "فترة تجربة",
   active: "فعّال",
   grace: "مهلة سداد",
   expired: "منتهي",
-};
+});
 
-export const planFeatures: Record<Exclude<Plan, "trial">, string[]> = {
+export const planFeatures: Record<Exclude<Plan, "trial">, string[]> = trDeep({
   basic: ["الطلبات والسائقين والمطاعم", "تتبع مباشر ورابط تتبع للعميل", "إثبات التسليم (رمز، صورة، توقيع)", "التقييمات والشكاوى", "التقارير الأساسية"],
   pro: [
     "كل مزايا الأساسية",
@@ -55,7 +56,7 @@ export const planFeatures: Record<Exclude<Plan, "trial">, string[]> = {
     "تقارير الأرباح والعمولات",
   ],
   enterprise: ["كل مزايا الاحترافية", "سعر خاص حسب حجمك", "دعم مباشر وأولوية", "ربط مخصص (API)"],
-};
+});
 
 /** مزايا الباقة الاحترافية: متاحة في التجربة والاحترافية والمؤسسات */
 export function hasPro(c: Company): boolean {
@@ -77,11 +78,11 @@ export type Prices = {
 
 export const billingErrorText = (m: string) =>
   m.includes("subscription expired")
-    ? "انتهى اشتراك الشركة. جدّد الاشتراك من الإعدادات ← الاشتراك والفواتير."
+    ? tr("انتهى اشتراك الشركة. جدّد الاشتراك من الإعدادات ← الاشتراك والفواتير.")
     : m.includes("trial driver limit")
-      ? "الفترة التجريبية تسمح بـ 5 سائقين فقط. اشترك عشان تضيف أكثر."
+      ? tr("الفترة التجريبية تسمح بـ 5 سائقين فقط. اشترك عشان تضيف أكثر.")
       : m.includes("billing fields are managed by the platform")
-        ? "الاشتراك وحالة الشركة يديرها فريق منصة واصل."
+        ? tr("الاشتراك وحالة الشركة يديرها فريق منصة واصل.")
         : m.includes("plan not available")
-          ? "باقة المؤسسات تحتاج سعر خاص. تواصل مع فريق واصل."
+          ? tr("باقة المؤسسات تحتاج سعر خاص. تواصل مع فريق واصل.")
           : null;

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { roleLabel, type StaffInfo } from "../auth";
 import { notify } from "../confirm";
-import { t } from "../i18n";
+import { t, tr } from "../i18n";
 import { StormSky, type StormHandle } from "../storm/StormSky";
 import { LanguagePicker } from "./LanguagePicker";
 import { supabase } from "../supabase";
@@ -45,7 +45,7 @@ function Shell({ children, subtitle = t("app_tagline"), fx }: { children: React.
         >
           <View style={{ alignItems: "center", marginBottom: 28 }}>
             <Logo />
-            <Text style={{ color: "#fff", fontSize: 34, fontFamily: F.bold, marginTop: 10, textShadowColor: "rgba(0,0,0,.5)", textShadowRadius: 12 }}>واصل</Text>
+            <Text style={{ color: "#fff", fontSize: 34, fontFamily: F.bold, marginTop: 10, textShadowColor: "rgba(0,0,0,.5)", textShadowRadius: 12 }}>{tr("واصل")}</Text>
             <Text style={{ color: "#B9D9E3", fontSize: 15, fontFamily: F.regular }}>{subtitle}</Text>
           </View>
           <View style={{ marginBottom: 18 }}>

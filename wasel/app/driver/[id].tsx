@@ -1,3 +1,4 @@
+import { tr } from "../../src/i18n";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Linking, ScrollView, Text, View } from "react-native";
 import { DriverRecord } from "../../src/components/DriverRecord";
@@ -15,7 +16,7 @@ export default function DriverDetails() {
   const d = drivers.find((x) => x.id === id);
   const active = orders.filter((o) => o.driverId === id && (o.status === "assigned" || o.status === "picked"));
 
-  if (!d) return <Empty text="السائق غير موجود" />;
+  if (!d) return <Empty text={tr("السائق غير موجود")} />;
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.content}>
@@ -26,11 +27,11 @@ export default function DriverDetails() {
           <Badge label={driverStatusLabel[d.status]} color={driverStatusColor[d.status]} />
         </Row>
         <Muted style={{ marginTop: 4 }}>
-          {d.vehicle} · {d.phone} · آخر ظهور {timeAgo(d.lastSeen)}
+          {tr(d.vehicle)} · {d.phone}{" "}{tr("· آخر ظهور")}{" "}{timeAgo(d.lastSeen)}
         </Muted>
         <Muted>
-          نسبة السائق من التوصيل: {d.commissionPct ?? company.driverSharePct}%{d.commissionPct == null ? " (نسبة الشركة)" : ""}
-          {d.userId ? " · مربوط بحساب دخول ✅" : " · بدون حساب دخول"}
+          {tr("نسبة السائق من التوصيل:")}{" "}{d.commissionPct ?? company.driverSharePct}%{d.commissionPct == null ? tr(" (نسبة الشركة)") : ""}
+          {d.userId ? tr(" · مربوط بحساب دخول ✅") : tr(" · بدون حساب دخول")}
         </Muted>
         <View style={{ height: 12 }} />
         <Segmented<DriverStatus>
@@ -41,37 +42,37 @@ export default function DriverDetails() {
       </Card>
 
       <Row style={{ marginBottom: 14 }}>
-        <Button label="اتصال" icon="call-outline" onPress={() => Linking.openURL(`tel:${d.phone}`)} style={{ flex: 1 }} />
-        <Button label="واتساب" icon="logo-whatsapp" variant="outline" onPress={() => Linking.openURL(whatsappUrl(d.phone))} style={{ flex: 1 }} />
+        <Button label={tr("اتصال")} icon="call-outline" onPress={() => Linking.openURL(`tel:${d.phone}`)} style={{ flex: 1 }} />
+        <Button label={tr("واتساب")} icon="logo-whatsapp" variant="outline" onPress={() => Linking.openURL(whatsappUrl(d.phone))} style={{ flex: 1 }} />
       </Row>
 
       <DriverRecord driverId={d.id} />
       <View style={{ height: 14 }} />
 
       <Button
-        label="فتح وضع السائق لهذا السائق"
+        label={tr("فتح وضع السائق لهذا السائق")}
         icon="navigate-outline"
         variant="outline"
         onPress={() => router.push({ pathname: "/driver/tracking", params: { driverId: d.id } })}
         style={{ marginBottom: 14 }}
       />
 
-      <Title>الطلبات النشطة ({active.length})</Title>
-      {active.length === 0 ? <Muted>ما عنده طلبات نشطة.</Muted> : active.map((o) => <OrderCard key={o.id} order={o} />)}
+      <Title>{tr("الطلبات النشطة (")}{active.length})</Title>
+      {active.length === 0 ? <Muted>{tr("ما عنده طلبات نشطة.")}</Muted> : active.map((o) => <OrderCard key={o.id} order={o} />)}
 
       <View style={{ height: 20 }} />
       <Row>
-        <Button label="تعديل" variant="outline" icon="create-outline" onPress={() => router.push({ pathname: "/driver/new", params: { id: d.id } })} style={{ flex: 1 }} />
+        <Button label={tr("تعديل")} variant="outline" icon="create-outline" onPress={() => router.push({ pathname: "/driver/new", params: { id: d.id } })} style={{ flex: 1 }} />
         <Button
-          label="حذف"
+          label={tr("حذف")}
           variant="ghost"
           icon="trash-outline"
           style={{ flex: 1 }}
           onPress={() =>
-            confirm("حذف السائق", `تبي تحذف ${d.name}؟ طلباته النشطة بترجع "جديد".`, async () => {
+            confirm(tr("حذف السائق"), tr("تبي تحذف {0}؟ طلباته النشطة بترجع \"جديد\".", d.name), async () => {
               await removeDriver(d.id);
               router.back();
-            }, "حذف")
+            }, tr("حذف"))
           }
         />
       </Row>

@@ -1,3 +1,4 @@
+import { tr } from "../../src/i18n";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Linking, RefreshControl, ScrollView, Text, View } from "react-native";
@@ -41,12 +42,12 @@ export default function Drivers() {
         ))}
       </Row>
       <Row style={{ marginVertical: 14 }}>
-        <Button label="إضافة سائق" icon="person-add-outline" onPress={() => router.push("/driver/new")} style={{ flex: 1 }} />
-        <Button label="وضع السائق" icon="navigate-outline" variant="outline" onPress={() => router.push("/driver/tracking")} style={{ flex: 1 }} />
+        <Button label={tr("إضافة سائق")} icon="person-add-outline" onPress={() => router.push("/driver/new")} style={{ flex: 1 }} />
+        <Button label={tr("وضع السائق")} icon="navigate-outline" variant="outline" onPress={() => router.push("/driver/tracking")} style={{ flex: 1 }} />
       </Row>
 
-      <Title>السائقين ({drivers.length})</Title>
-      {sorted.length === 0 && <Empty text="ما فيه سائقين، أضف أول سائق" icon="bicycle-outline" />}
+      <Title>{tr("السائقين (")}{drivers.length})</Title>
+      {sorted.length === 0 && <Empty text={tr("ما فيه سائقين، أضف أول سائق")} icon="bicycle-outline" />}
       {sorted.map((d) => {
         const mine = orders.filter((o) => o.driverId === d.id);
         const activeCount = mine.filter((o) => o.status === "assigned" || o.status === "picked").length;
@@ -58,18 +59,18 @@ export default function Drivers() {
               <View style={{ flex: 1 }}>
                 <Text style={s.bold}>{d.name}</Text>
                 <Muted>
-                  {d.vehicle} · آخر ظهور {timeAgo(d.lastSeen)}
+                  {tr(d.vehicle)}{" "}{tr("· آخر ظهور")}{" "}{timeAgo(d.lastSeen)}
                 </Muted>
               </View>
               <Row>
                 <Badge label={driverStatusLabel[d.status]} color={driverStatusColor[d.status]} />
-                <IconButton icon="call" onPress={() => Linking.openURL(`tel:${d.phone}`)} label="اتصال" />
+                <IconButton icon="call" onPress={() => Linking.openURL(`tel:${d.phone}`)} label={tr("اتصال")} />
               </Row>
             </Row>
             <Row style={{ marginTop: 8, justifyContent: "flex-start", gap: 14 }}>
-              <Text style={s.text}>🛵 {activeCount} نشط</Text>
-              <Text style={s.text}>✅ {doneToday} اليوم</Text>
-              {stale && <Text style={{ color: colors.warning, fontFamily: F.semibold }}>⚠️ الموقع قديم</Text>}
+              <Text style={s.text}>🛵 {activeCount}{" "}{tr("نشط")}</Text>
+              <Text style={s.text}>✅ {doneToday}{" "}{tr("اليوم")}</Text>
+              {stale && <Text style={{ color: colors.warning, fontFamily: F.semibold }}>{tr("⚠️ الموقع قديم")}</Text>}
             </Row>
           </Card>
         );

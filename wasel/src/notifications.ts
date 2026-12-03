@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 
@@ -20,7 +21,7 @@ export function setupNotifications() {
       try {
         if (Platform.OS === "android") {
           await Notifications.setNotificationChannelAsync("orders", {
-            name: "الطلبات",
+            name: tr("الطلبات"),
             importance: Notifications.AndroidImportance.HIGH,
             sound: "default",
             vibrationPattern: [0, 300, 200, 300],
