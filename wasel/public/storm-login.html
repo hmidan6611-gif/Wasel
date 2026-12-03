@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="google" content="notranslate">
+<title></title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#e9eef6; --muted:#9aa6b8; --line:rgba(255,255,255,.12);
+  --accent:#ff8a3d; --blue:#a9cfff; --bad:#ff7a45;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#05070b;color:var(--ink);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden;
+  -webkit-tap-highlight-color:transparent}
+html[lang="ar"] body{font-family:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+canvas#sky{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:manipulation}
+.flash{position:fixed;inset:0;pointer-events:none;opacity:0;mix-blend-mode:screen;z-index:4}
+
+/* top + bottom chrome (خصائص منطقية: تنقلب تلقائياً مع الاتجاه) */
+.topbar{position:fixed;top:0;inset-inline:0;display:flex;justify-content:space-between;align-items:center;
+  padding:16px 20px;font-size:13px;z-index:3;pointer-events:none}
+.brand{display:flex;gap:8px;align-items:center;font-weight:600}
+html[lang="en"] .brand{letter-spacing:.02em}
+.brand svg{width:16px;height:16px;color:var(--blue)}
+.right{display:flex;gap:10px;align-items:center}
+.pill{font-size:11px;color:var(--muted);
+  border:1px solid var(--line);padding:5px 9px;border-radius:999px;background:rgba(10,14,20,.35);white-space:nowrap}
+html[lang="en"] .pill{font-size:10px;letter-spacing:.14em;text-transform:uppercase}
+.sound{pointer-events:auto;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);
+  background:rgba(10,14,20,.35);color:var(--ink);display:grid;place-items:center;cursor:pointer;font:inherit}
+.sound svg{width:14px;height:14px}
+.lang-btn{font-size:11px;font-weight:600;line-height:1}
+html[lang="en"] .lang-btn{font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;font-size:13px}
+.hint{position:fixed;inset-inline-start:20px;bottom:16px;font-size:11px;line-height:1.5;color:var(--muted);z-index:3;pointer-events:none}
+.hint span{display:block}
+.meter{position:fixed;inset-inline-end:20px;bottom:16px;font-size:11px;
+  color:var(--muted);z-index:3;pointer-events:none;display:flex;gap:8px;align-items:center}
+html[lang="en"] .meter{font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+.meter b{color:var(--ink);font-weight:600;border:1px solid var(--line);padding:3px 7px;border-radius:999px;direction:ltr}
+
+/* card */
+.stage{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:2;padding:16px}
+.card{pointer-events:auto;position:relative;width:min(360px,100%);padding:26px 24px 20px;border-radius:18px;
+  background:linear-gradient(180deg,rgba(44,52,68,.55),rgba(16,20,28,.62));
+  -webkit-backdrop-filter:blur(14px) saturate(120%);backdrop-filter:blur(14px) saturate(120%);
+  border:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.55);
+  transition:border-color .5s,box-shadow .5s,opacity .3s ease;overflow:hidden}
+.card.is-scorched{border-color:rgba(255,138,61,.75);
+  box-shadow:0 0 0 1px rgba(255,138,61,.35),0 0 46px rgba(255,120,40,.35),0 30px 80px rgba(0,0,0,.55)}
+.card.is-good{border-color:rgba(169,207,255,.7);
+  box-shadow:0 0 0 1px rgba(169,207,255,.3),0 0 50px rgba(150,200,255,.3),0 30px 80px rgba(0,0,0,.4)}
+.vc-scorch{position:absolute;inset:0;pointer-events:none;opacity:0;border-radius:inherit;
+  background:
+    radial-gradient(70% 45% at 50% 0%,rgba(255,150,60,.45),transparent 70%),
+    radial-gradient(40% 30% at 30% 8%,rgba(40,20,10,.55),transparent 70%),
+    radial-gradient(35% 25% at 70% 6%,rgba(30,15,8,.5),transparent 70%)}
+.eyebrow{font-size:12px;color:var(--muted);margin-bottom:10px}
+html[lang="en"] .eyebrow{font-size:10px;letter-spacing:.18em;text-transform:uppercase}
+h1{font-weight:700;font-size:25px;line-height:1.35;margin-bottom:8px}
+html[lang="en"] h1{font-family:Georgia,"Times New Roman",serif;font-weight:500;font-size:26px;line-height:1.15}
+.sub{font-size:13px;line-height:1.6;color:var(--muted);margin-bottom:18px}
+html[lang="en"] .sub{font-size:12.5px;line-height:1.5}
+.vc-field{margin-bottom:12px}
+.vc-field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+html[lang="en"] .vc-field label{font-size:10px;letter-spacing:.14em;text-transform:uppercase}
+.vc-field input{width:100%;height:42px;padding-inline:12px;border-radius:10px;border:1px solid var(--line);
+  background:rgba(6,9,14,.55);color:var(--ink);font-size:14px;font-family:inherit;outline:none;transition:border-color .25s,box-shadow .25s}
+.vc-field input[dir="ltr"]{text-align:left}
+.vc-field input:focus{border-color:rgba(169,207,255,.6);box-shadow:0 0 0 3px rgba(169,207,255,.12)}
+.vc-field.is-bad input{border-color:var(--bad);box-shadow:0 0 0 3px rgba(255,122,69,.15)}
+.pw{position:relative}
+.pw input{padding-inline-end:42px}
+.eye{position:absolute;inset-inline-end:6px;top:6px;width:30px;height:30px;border:0;background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center}
+.eye svg{width:16px;height:16px}
+.forgot{display:block;text-align:end;font-size:12px;color:var(--blue);text-decoration:none;margin:-2px 0 14px}
+html[lang="en"] .forgot{font-size:11px}
+.go{width:100%;height:44px;border:0;border-radius:10px;cursor:pointer;font-weight:600;font-size:14px;font-family:inherit;color:#0b1220;
+  background:linear-gradient(180deg,#dbeaff,#8fbaf2);box-shadow:0 8px 24px rgba(120,170,240,.25);transition:transform .15s,filter .2s}
+.go:active{transform:scale(.98)}
+.go:disabled{filter:saturate(.4) brightness(.8);cursor:default}
+.vc-msg{min-height:18px;margin-top:12px;font-size:12.5px;line-height:1.5;text-align:center;color:var(--muted);overflow-wrap:anywhere}
+.vc-msg.is-bad{color:var(--bad)}
+.vc-msg.is-good{color:var(--blue)}
+.foot{margin-top:10px;font-size:12px;text-align:center;color:var(--muted)}
+html[lang="en"] .foot{font-size:11.5px}
+.foot a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line)}
+@media (max-width:420px){ h1{font-size:22px} html[lang="en"] h1{font-size:23px} .hint{display:none} }
+</style>
+</head>
+<body>
+
+<canvas id="sky" data-i18n-aria-label="skyAria"></canvas>
+<div class="flash" id="flash"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>
+    <span data-i18n="brand"></span>
+  </div>
+  <div class="right">
+    <span class="pill" id="cellLabel" data-i18n="cellStatus"></span>
+    <button class="sound lang-btn" id="langBtn" type="button" data-i18n="langBtn" data-i18n-aria-label="langAria" data-i18n-title="langAria"></button>
+    <button class="sound" id="sound" type="button" data-i18n-aria-label="soundAria" data-i18n-title="soundAria">
+      <svg id="sndOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
+      <svg id="sndOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="stage">
+  <form class="card" id="card" novalidate>
+    <div class="vc-scorch"></div>
+    <div class="eyebrow" data-i18n="eyebrow"></div>
+    <h1 data-i18n="title"></h1>
+    <p class="sub" data-i18n="sub"></p>
+
+    <div class="vc-field">
+      <label for="email" data-i18n="emailLabel"></label>
+      <input id="email" type="email" dir="ltr" autocomplete="username" data-i18n-placeholder="emailPh" value="demo@voltcrest.test">
+    </div>
+    <div class="vc-field">
+      <label for="pw" data-i18n="pwLabel"></label>
+      <div class="pw">
+        <input id="pw" type="password" autocomplete="current-password" data-i18n-placeholder="pwPh">
+        <button type="button" class="eye" id="eye" data-i18n-aria-label="showPw">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+    </div>
+    <a class="forgot" href="#" id="forgot" data-i18n="forgot"></a>
+
+    <button class="go" id="go" type="submit"></button>
+    <p class="vc-msg" id="msg" role="status" aria-live="polite"></p>
+    <p class="foot"><span data-i18n="joinPrompt"></span> <a href="#" id="join" data-i18n="joinLink"></a></p>
+  </form>
+</main>
+
+<div class="hint"><span data-i18n="hint1"></span><span data-i18n="hint2"></span></div>
+<div class="meter"><span data-i18n="meter"></span> <b id="meter">45%</b></div>
+
+<script>
+// =========================================================
+//  النصوص (كل نصوص الصفحة هنا فقط)
+// =========================================================
+const i18n = {
+  ar: {
+    pageTitle: 'فولتكرست — دخول خلية العاصفة',
+    brand: 'فولتكرست',
+    cellStatus: 'حالة الخلية · مباشر',
+    langBtn: 'EN',
+    langAria: 'Switch to English',
+    soundAria: 'تشغيل أو كتم الصوت',
+    skyAria: 'سماء عاصفة. اضغط عليها والبرق يرد عليك.',
+    eyebrow: 'الخلية 07 · تسجيل الدخول',
+    title: 'ادخل وتحامى من العاصفة.',
+    sub: 'سجّل دخولك لمساحة عملك في فولتكرست، وطالع السما وانت تكتب.',
+    emailLabel: 'البريد الإلكتروني',
+    emailPh: 'you@voltcrest.test',
+    pwLabel: 'كلمة المرور',
+    pwPh: '••••••••',
+    showPw: 'إظهار كلمة المرور',
+    forgot: 'نسيت كلمة المرور؟',
+    signIn: 'دخول',
+    signedIn: 'دخلت ✓',
+    backToStorm: 'ارجع للعاصفة',
+    demo: 'تجربة: demo@voltcrest.test / thunder',
+    badEmail: 'هالإيميل ما راح يعدّي العاصفة.',
+    noPw: 'اكتب كلمة المرور.',
+    wrongCreds: 'كلمة المرور غلط. السماء معترضة.',
+    welcome: 'حياك من جديد. العاصفة قاعدة تهدأ…',
+    forgotSent: 'أرسلنا لك رابط إعادة التعيين — شيّك إيميلك أول ما تهدأ العاصفة.',
+    joinMsg: 'التسجيل يفتح أول ما تصفى الخلية.',
+    joinPrompt: 'جديد هني؟',
+    joinLink: 'اصمد مع العاصفة',
+    hint1: 'اضغط على السما والبرق يرد عليك.',
+    hint2: 'وكلمة المرور الغلط… تنضرب.',
+    meter: 'الشدة'
+  },
+  en: {
+    pageTitle: 'Voltcrest — Storm Cell Login',
+    brand: 'Voltcrest',
+    cellStatus: 'Cell status · Live',
+    langBtn: 'ع',
+    langAria: 'التبديل للعربي',
+    soundAria: 'Toggle sound',
+    skyAria: 'Stormy sky. Click to call lightning.',
+    eyebrow: 'Cell 07 · Sign in',
+    title: 'Come in out of the storm.',
+    sub: 'Sign in to your Voltcrest workspace. Watch the sky while you type.',
+    emailLabel: 'Email',
+    emailPh: 'you@voltcrest.test',
+    pwLabel: 'Password',
+    pwPh: '••••••••',
+    showPw: 'Show password',
+    forgot: 'Forgot password?',
+    signIn: 'Sign in',
+    signedIn: 'Signed in ✓',
+    backToStorm: 'Back into the storm',
+    demo: 'Demo: demo@voltcrest.test / thunder',
+    badEmail: 'That email won’t carry through the storm.',
+    noPw: 'Enter your password.',
+    wrongCreds: 'Wrong credentials. The sky disagrees.',
+    welcome: 'Welcome back. The storm is passing…',
+    forgotSent: 'Reset link sent — check your inbox when the storm passes.',
+    joinMsg: 'Sign-ups open when the cell clears.',
+    joinPrompt: 'New here?',
+    joinLink: 'Ride out the storm',
+    hint1: 'Click the sky and lightning answers.',
+    hint2: 'A wrong password gets struck.',
+    meter: 'Intensity'
+  }
+};
+
+const LANG_KEY = 'voltcrest:lang';
+function loadLang() {
+  try { const v = localStorage.getItem(LANG_KEY); return v === 'en' || v === 'ar' ? v : 'ar'; } catch (e) { return 'ar'; }
+}
+function saveLang(l) {
+  try { localStorage.setItem(LANG_KEY, l); } catch (e) { /* التخزين غير متاح */ }
+}
+let lang = loadLang();
+const t = (key) => (i18n[lang] && i18n[lang][key]) || i18n.ar[key] || '';
+
+// حالة النصوص المتغيرة عشان تتبدل مع اللغة
+let msgState = { key: 'demo', cls: 'vc-msg' };
+let goKey = 'signIn';
+
+function applyLang(l) {
+  lang = l;
+  const root = document.documentElement;
+  root.lang = l;
+  root.dir = l === 'ar' ? 'rtl' : 'ltr';
+  document.title = t('pageTitle');
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+  document.querySelectorAll('[data-i18n-aria-label]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAriaLabel)); });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+  renderMsg();
+  renderGo();
+}
+function setMsg(key, cls) { msgState = { key, cls: cls || 'vc-msg' }; renderMsg(); }
+function renderMsg() { msg.textContent = msgState.key ? t(msgState.key) : ''; msg.className = msgState.cls; }
+function setGo(key) { goKey = key; renderGo(); }
+function renderGo() { go.textContent = t(goKey); }
+
+// =========================================================
+//  Tiny tween engine (stand-in for GSAP)
+// =========================================================
+const EASE = {
+  lin: t => t,
+  out: t => 1 - Math.pow(1 - t, 3),
+  inOut: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
+  elastic: t => t === 0 ? 0 : t === 1 ? 1 : Math.pow(2, -10 * t) * Math.sin((t * 10 - .75) * (2 * Math.PI / 3)) + 1
+};
+const tweens = [];
+function tween(obj, to, { dur = .5, ease = 'out', delay = 0, upd, done } = {}) {
+  const tw = { obj, to, dur: dur * 1000, t0: performance.now() + delay * 1000, ease: EASE[ease], upd, done, from: null };
+  // drop older tweens fighting over the same keys
+  for (let i = tweens.length - 1; i >= 0; i--) {
+    if (tweens[i].obj === obj && Object.keys(to).some(k => k in tweens[i].to)) tweens.splice(i, 1);
+  }
+  tweens.push(tw);
+  return tw;
+}
+function stepTweens(now) {
+  for (let i = tweens.length - 1; i >= 0; i--) {
+    const tw = tweens[i];
+    if (now < tw.t0) continue;
+    if (!tw.from) { tw.from = {}; for (const k in tw.to) tw.from[k] = tw.obj[k]; }
+    const p = Math.min(1, (now - tw.t0) / tw.dur), k = tw.ease(p);
+    for (const key in tw.to) tw.obj[key] = tw.from[key] + (tw.to[key] - tw.from[key]) * k;
+    tw.upd && tw.upd();
+    if (p >= 1) { tweens.splice(i, 1); tw.done && tw.done(); }
+  }
+}
+const delayedCall = (s, fn) => setTimeout(fn, s * 1000);
+
+// =========================================================
+//  Sound (Web Audio, no files)
+// =========================================================
+const sfx = {
+  ctx: null, on: true,
+  init() {
+    if (this.ctx) return;
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+    this.ctx = new A();
+    this.master = this.ctx.createGain(); this.master.gain.value = this.on ? .8 : 0;
+    this.master.connect(this.ctx.destination);
+    const len = this.ctx.sampleRate * 2, b = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    this.noise = b;
+    // rain bed
+    const s = this.ctx.createBufferSource(); s.buffer = b; s.loop = true;
+    const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1700; f.Q.value = .5;
+    this.rainGain = this.ctx.createGain(); this.rainGain.gain.value = .04;
+    s.connect(f).connect(this.rainGain).connect(this.master); s.start();
+  },
+  thunder(intensity = 1, delay = 0) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime + delay;
+    const s = this.ctx.createBufferSource(); s.buffer = this.noise; s.loop = true;
+    const f = this.ctx.createBiquadFilter(); f.type = 'lowpass';
+    f.frequency.setValueAtTime(1100, t); f.frequency.exponentialRampToValueAtTime(110, t + 2.6);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.min(1, .85 * intensity), t + .04);
+    g.gain.exponentialRampToValueAtTime(.0001, t + 3.2);
+    s.connect(f).connect(g).connect(this.master); s.start(t); s.stop(t + 3.3);
+  },
+  play(name) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (name === 'buzz') {
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(150, t); o.frequency.linearRampToValueAtTime(85, t + .32);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.16, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .36);
+      o.connect(g).connect(this.master); o.start(t); o.stop(t + .4);
+    }
+    if (name === 'chime') {
+      [660, 990, 1320].forEach((fq, i) => {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain(), s = t + i * .09;
+        o.type = 'sine'; o.frequency.value = fq;
+        g.gain.setValueAtTime(.0001, s); g.gain.exponentialRampToValueAtTime(.12, s + .02); g.gain.exponentialRampToValueAtTime(.0001, s + 1.2);
+        o.connect(g).connect(this.master); o.start(s); o.stop(s + 1.3);
+      });
+    }
+  },
+  toggle() {
+    this.on = !this.on;
+    if (this.master) this.master.gain.value = this.on ? .8 : 0;
+    document.getElementById('sndOn').style.display = this.on ? '' : 'none';
+    document.getElementById('sndOff').style.display = this.on ? 'none' : '';
+  }
+};
+['pointerdown', 'keydown'].forEach(ev => addEventListener(ev, () => {
+  sfx.init(); if (sfx.ctx && sfx.ctx.state === 'suspended') sfx.ctx.resume();
+}, { passive: true }));
+document.getElementById('sound').addEventListener('click', () => sfx.toggle());
+
+// =========================================================
+//  Sky renderer
+// =========================================================
+const cv = document.getElementById('sky'), ctx = cv.getContext('2d');
+const S = { rain: .45, dim: 0, flash: 0, clear: 0, wind: -.22 };
+let W, H, horizon, cloud, CW, CH, drops = [], ripples = [], bolts = [];
+let lastStrike = { x: 0, y: 0 };
+
+function mix(a, b, t) {
+  return `rgb(${Math.round(a[0] + (b[0] - a[0]) * t)},${Math.round(a[1] + (b[1] - a[1]) * t)},${Math.round(a[2] + (b[2] - a[2]) * t)})`;
+}
+
+function resize() {
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  horizon = H * .64;
+  lastStrike = { x: W / 2, y: horizon };
+  buildClouds(); initRain();
+}
+
+function buildClouds() {
+  CW = Math.ceil(W * 1.6); CH = Math.ceil(horizon * .78);
+  cloud = document.createElement('canvas'); cloud.width = CW; cloud.height = CH;
+  const c = cloud.getContext('2d');
+  for (let i = 0; i < 150; i++) {
+    const x = Math.random() * CW, y = Math.pow(Math.random(), 1.5) * CH * .92;
+    const r = 60 + Math.random() * 190 * (1 - (y / CH) * .5);
+    const sh = 38 + Math.random() * 55, a = .09 + Math.random() * .18;
+    for (const ox of [-CW, 0, CW]) {           // draw wrapped so it tiles seamlessly
+      const g = c.createRadialGradient(x + ox, y, 0, x + ox, y, r);
+      g.addColorStop(0, `rgba(${sh},${sh + 6},${sh + 18},${a})`);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(x + ox, y, r, 0, Math.PI * 2); c.fill();
+    }
+  }
+}
+
+function newDrop(anywhere) {
+  return { x: Math.random() * (W + 300) - 100, y: anywhere ? Math.random() * H : -20 - Math.random() * H * .3,
+           l: 10 + Math.random() * 18, v: 700 + Math.random() * 520, z: .45 + Math.random() * .55 };
+}
+function initRain() {
+  const n = Math.min(900, Math.round(W * H / 2000));
+  drops = Array.from({ length: n }, () => newDrop(true));
+}
+
+// --- lightning geometry (midpoint displacement + branches)
+function boltPath(x1, y1, x2, y2, depth, out, width) {
+  let pts = [[x1, y1], [x2, y2]], off = Math.hypot(x2 - x1, y2 - y1) * .2;
+  for (let it = 0; it < 6; it++) {
+    const np = [];
+    for (let j = 0; j < pts.length - 1; j++) {
+      const a = pts[j], b = pts[j + 1];
+      np.push(a, [(a[0] + b[0]) / 2 + (Math.random() - .5) * off, (a[1] + b[1]) / 2 + (Math.random() - .5) * off * .3]);
+    }
+    np.push(pts[pts.length - 1]); pts = np; off *= .55;
+  }
+  out.push({ pts, w: width });
+  if (depth > 0) {
+    for (let k = 0; k < 3; k++) {
+      if (Math.random() < .65) {
+        const p = pts[Math.floor(pts.length * (.15 + Math.random() * .55))];
+        const ang = Math.atan2(y2 - y1, x2 - x1) + (Math.random() - .5) * 1.5;
+        const len = Math.hypot(x2 - x1, y2 - y1) * (.12 + Math.random() * .25);
+        boltPath(p[0], p[1], p[0] + Math.cos(ang) * len, p[1] + Math.sin(ang) * len, depth - 1, out, width * .5);
+      }
+    }
+  }
+  return out;
+}
+
+function strike(x, { y = horizon, intensity = 1, tint = '#dfe8ff', thunderDelay = .05 } = {}) {
+  const x1 = x + (Math.random() - .5) * W * .3;
+  bolts.push({ segs: boltPath(x1, -20, x, y, 2, [], 2.2 * intensity), life: 1, decay: 2 + Math.random(), tint });
+  lastStrike = { x, y };
+  S.flash = Math.min(1.5, S.flash + .9 * intensity);
+  sfx.thunder(intensity, thunderDelay);
+}
+
+function cssFlash(strength, bg) {
+  const el = document.getElementById('flash'), o = { v: Math.min(1, strength) };
+  el.style.background = bg;
+  tween(o, { v: 0 }, { dur: .7, ease: 'out', upd: () => el.style.opacity = o.v });
+}
+
+function drawBolts(alphaMul) {
+  ctx.save();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const b of bolts) {
+    const a = Math.max(0, b.life) * (.55 + .45 * Math.random()) * alphaMul;
+    ctx.shadowColor = b.tint; ctx.shadowBlur = 22;
+    for (const s of b.segs) {
+      ctx.strokeStyle = b.tint; ctx.globalAlpha = a; ctx.lineWidth = s.w;
+      ctx.beginPath(); ctx.moveTo(s.pts[0][0], s.pts[0][1]);
+      for (let i = 1; i < s.pts.length; i++) ctx.lineTo(s.pts[i][0], s.pts[i][1]);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+let last = performance.now(), nextAmbient = performance.now() + 5000, cardEl, scorchEl;
+
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  stepTweens(now);
+  S.flash = Math.max(0, S.flash - dt * 3.2);
+  for (let i = bolts.length - 1; i >= 0; i--) { bolts[i].life -= dt * bolts[i].decay; if (bolts[i].life <= 0) bolts.splice(i, 1); }
+
+  const c = S.clear, t = now / 1000;
+
+  // sky
+  const g = ctx.createLinearGradient(0, 0, 0, horizon);
+  g.addColorStop(0, mix([9, 12, 20], [80, 120, 170], c));
+  g.addColorStop(1, mix([40, 48, 62], [190, 205, 220], c));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, horizon + 1);
+
+  // clouds (drifting, tiled)
+  const off = (t * 14) % CW;
+  ctx.globalAlpha = 1 - c * .75;
+  ctx.drawImage(cloud, -off, 0); ctx.drawImage(cloud, CW - off, 0);
+  ctx.globalAlpha = 1;
+
+  // clouds lit from inside by the flash
+  if (S.flash > .01) {
+    ctx.globalCompositeOperation = 'lighter';
+    const rg = ctx.createRadialGradient(lastStrike.x, horizon * .18, 0, lastStrike.x, horizon * .18, W * .7);
+    rg.addColorStop(0, `rgba(170,190,240,${S.flash * .5})`); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = `rgba(70,85,120,${S.flash * .25})`; ctx.fillRect(0, 0, W, horizon);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  // water
+  const wg = ctx.createLinearGradient(0, horizon, 0, H);
+  wg.addColorStop(0, mix([30, 38, 50], [150, 172, 192], c));
+  wg.addColorStop(1, mix([5, 7, 11], [40, 58, 76], c));
+  ctx.fillStyle = wg; ctx.fillRect(0, horizon, W, H - horizon);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, horizon, W, H - horizon); ctx.clip();
+  ctx.globalAlpha = .22 * (1 - c * .6);
+  ctx.translate(0, horizon * 2); ctx.scale(1, -1);
+  ctx.drawImage(cloud, -off, 0); ctx.drawImage(cloud, CW - off, 0);
+  ctx.restore();
+  // shimmer
+  for (let i = 0; i < 46; i++) {
+    const k = i / 46, y = horizon + k * k * (H - horizon);
+    const x = ((i * 137.5 + t * 18 * (1 + i % 3)) % (W + 260)) - 130;
+    ctx.fillStyle = `rgba(205,218,238,${.035 + S.flash * .18 + c * .05})`;
+    ctx.fillRect(x, y, 30 + (i % 5) * 34 * (1 + k), 1 + k);
+  }
+  ctx.fillStyle = `rgba(205,218,238,${.14 + S.flash * .45})`; ctx.fillRect(0, horizon - .5, W, 1.5);
+
+  // bolts + their reflection
+  if (bolts.length) {
+    drawBolts(1);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, horizon, W, H - horizon); ctx.clip();
+    ctx.translate(0, horizon * 2); ctx.scale(1, -1); drawBolts(.3); ctx.restore();
+  }
+
+  // rain
+  const active = Math.floor(drops.length * S.rain * (1 - c));
+  ctx.strokeStyle = 'rgba(185,205,235,.33)'; ctx.lineWidth = 1; ctx.beginPath();
+  for (let i = 0; i < drops.length; i++) {
+    const d = drops[i];
+    d.y += d.v * d.z * dt; d.x += S.wind * d.v * d.z * dt;
+    if (d.y > H || d.x < -150) {
+      if (i < active && d.y > horizon && Math.random() < .35) ripples.push({ x: d.x, y: horizon + Math.random() * (H - horizon), r: 1, life: 1 });
+      Object.assign(d, newDrop(false));
+    }
+    if (i < active) { ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - S.wind * d.l, d.y - d.l * d.z); }
+  }
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(190,210,235,.25)';
+  for (let i = ripples.length - 1; i >= 0; i--) {
+    const r = ripples[i]; r.r += 30 * dt; r.life -= dt * 1.6;
+    if (r.life <= 0) { ripples.splice(i, 1); continue; }
+    ctx.globalAlpha = r.life; ctx.beginPath(); ctx.ellipse(r.x, r.y, r.r, r.r * .25, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  // dim
+  if (S.dim > .001) { ctx.fillStyle = `rgba(0,0,0,${S.dim * .6})`; ctx.fillRect(0, 0, W, H); }
+
+  // sound + meter
+  if (sfx.rainGain) sfx.rainGain.gain.value = .02 + .09 * S.rain * (1 - c);
+  meterEl.textContent = Math.round(S.rain * (1 - c) * 100) + '%';
+
+  // distant ambient lightning
+  if (now > nextAmbient) {
+    nextAmbient = now + 6000 + Math.random() * 7000;
+    if (c < .4 && !document.hidden) {
+      if (Math.random() < .5) strike(Math.random() * W, { y: horizon, intensity: .55, thunderDelay: .9 });
+      else { S.flash = Math.min(1, S.flash + .35); sfx.thunder(.35, 1.2); }
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+// =========================================================
+//  Login card behaviour
+// =========================================================
+const card = document.getElementById('card');
+const msg = document.getElementById('msg');
+const email = document.getElementById('email');
+const pw = document.getElementById('pw');
+const go = document.getElementById('go');
+const meterEl = document.getElementById('meter');
+scorchEl = card.querySelector('.vc-scorch');
+let busy = false, signedIn = false;
+
+function shake(el, amp = -12) {
+  const o = { x: amp };
+  tween(o, { x: 0 }, { dur: .8, ease: 'elastic', upd: () => el.style.transform = `translateX(${o.x}px)` });
+}
+
+// fire a bolt straight down onto the top edge of the card
+function hitCard({ scale = 1, intensity = 1, tint = '#dfe8ff', onHit } = {}) {
+  const r = card.getBoundingClientRect();
+  strike(r.left + r.width * (.35 + Math.random() * .3), { y: r.top + 4, intensity: scale, tint, thunderDelay: 0 });
+  S.flash = Math.min(1.6, S.flash + .3 * intensity);
+  onHit && onHit();
+}
+
+// ---------------------------------------------------------
+function errorEvent(msgEl, text, fields = []) {
+  busy = true; sfx.play('buzz');
+  msgEl.textContent = text; msgEl.className = 'vc-msg is-bad';
+  fields.forEach((f) => f.closest('.vc-field')?.classList.add('is-bad'));
+  hitCard({ scale: 1.4, intensity: 1.5, tint: '#ffb070', onHit() {
+    card.classList.add('is-scorched');
+    const o = { v: 0 };
+    tween(o, { v: 1 }, { dur: .12, upd: () => scorchEl.style.opacity = o.v,
+      done: () => tween(o, { v: .35 }, { dur: 1.6, ease: 'out', upd: () => scorchEl.style.opacity = o.v }) });
+    cssFlash(1.2, 'radial-gradient(60% 60% at 50% 40%, rgba(255,170,90,.55), rgba(255,255,255,.08) 60%, transparent 80%)');
+    shake(card, -12);
+  } });
+  tween(S, { rain: 1, dim: .45 }, { dur: .35,
+    done: () => tween(S, { rain: .5, dim: 0 }, { dur: 2.6, delay: 1.6, ease: 'inOut' }) });
+  delayedCall(1.2, () => { busy = false; });
+}
+// خطأ بمفتاح ترجمة: نحفظ المفتاح عشان الرسالة تتبدل لو تغيّرت اللغة
+function fail(key, fields) {
+  msgState = { key, cls: 'vc-msg is-bad' };
+  return errorEvent(msg, t(key), fields);
+}
+// ---------------------------------------------------------
+function successEvent() {
+  busy = true; signedIn = true; sfx.play('chime');
+  setMsg('welcome', 'vc-msg is-good');
+  card.classList.remove('is-scorched'); card.classList.add('is-good');
+  scorchEl.style.opacity = 0;
+  setGo('signedIn');
+  tween(S, { clear: 1, rain: 0, dim: 0 }, { dur: 3.2, ease: 'inOut', done: () => {
+    setGo('backToStorm'); busy = false;
+  } });
+}
+function resetStorm() {
+  signedIn = false; busy = true;
+  card.classList.remove('is-good');
+  setGo('signIn'); pw.value = '';
+  setMsg('demo', 'vc-msg');
+  tween(S, { clear: 0, rain: .45 }, { dur: 2.4, ease: 'inOut', done: () => {
+    busy = false; strike(W * (.2 + Math.random() * .6), { intensity: 1 });
+  } });
+}
+
+card.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (busy) return;
+  if (signedIn) return resetStorm();
+  document.querySelectorAll('.vc-field.is-bad').forEach(f => f.classList.remove('is-bad'));
+  const em = email.value.trim(), p = pw.value;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return fail('badEmail', [email]);
+  if (!p) return fail('noPw', [pw]);
+  if (em.toLowerCase() !== DEMO.email || p !== DEMO.password) return fail('wrongCreds', [email, pw]);
+  successEvent();
+});
+
+[email, pw].forEach(i => i.addEventListener('input', () => {
+  i.closest('.vc-field').classList.remove('is-bad');
+  if (msg.classList.contains('is-bad')) setMsg(null, 'vc-msg');
+}));
+
+document.getElementById('eye').addEventListener('click', () => {
+  pw.type = pw.type === 'password' ? 'text' : 'password'; pw.focus();
+});
+document.getElementById('forgot').addEventListener('click', (e) => {
+  e.preventDefault();
+  setMsg('forgotSent', 'vc-msg');
+  strike(W * (.1 + Math.random() * .8), { intensity: .6, thunderDelay: .6 });
+});
+document.getElementById('join').addEventListener('click', (e) => {
+  e.preventDefault(); setMsg('joinMsg', 'vc-msg');
+});
+
+// =========================================================
+//  زر اللغة: البطاقة تتلاشى وترجع (0.3 ث) + برق خفيف
+// =========================================================
+let switching = false;
+document.getElementById('langBtn').addEventListener('click', () => {
+  if (switching) return;
+  switching = true;
+  const next = lang === 'ar' ? 'en' : 'ar';
+  saveLang(next);
+  card.style.opacity = '0';
+  strike(W * (.15 + Math.random() * .7), { intensity: .45, thunderDelay: .7 });
+  setTimeout(() => {
+    applyLang(next);
+    card.style.opacity = '1';
+    setTimeout(() => { switching = false; }, 300);
+  }, 300);
+});
+
+// =========================================================
+//  Demo credentials
+// =========================================================
+const DEMO = { email: 'demo@voltcrest.test', password: 'thunder' };
+
+// click / tap the sky → lightning
+cv.addEventListener('click', (e) => {
+  if (S.clear > .6) return;
+  strike(e.clientX, { y: horizon, intensity: 1 });
+  cssFlash(.35, 'rgba(210,225,255,.5)');
+});
+
+applyLang(lang);
+addEventListener('resize', resize);
+resize();
+requestAnimationFrame(frame);
+setTimeout(() => strike(W * .5, { intensity: 1.1 }), 700);
+</script>
+</body>
+</html>
