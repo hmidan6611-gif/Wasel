@@ -15,6 +15,30 @@ export interface Company {
   slaMinutes: number;
   driverSharePct: number; // نصيب السائق من رسوم التوصيل
   restaurantCommissionPct: number; // عمولة الشركة من قيمة الطلب
+  plan: Plan;
+  billingCycle: BillingCycle;
+  trialEndsAt: string;
+  paidUntil?: string;
+  customPrice?: number;
+}
+
+export type Plan = "trial" | "basic" | "pro" | "enterprise";
+export type BillingCycle = "monthly" | "yearly";
+export type InvoiceStatus = "pending" | "paid" | "failed" | "cancelled";
+export interface Invoice {
+  id: string;
+  number: number;
+  companyId: string;
+  plan: Exclude<Plan, "trial">;
+  cycle: BillingCycle;
+  drivers: number;
+  amount: number;
+  status: InvoiceStatus;
+  method: "gateway" | "manual";
+  paymentUrl?: string;
+  periodEnd?: string;
+  createdAt: string;
+  paidAt?: string;
 }
 
 export interface Order {

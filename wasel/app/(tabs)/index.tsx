@@ -1,6 +1,7 @@
 import { Redirect, router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { usePermissions } from "../../src/auth";
+import { useAuth, usePermissions } from "../../src/auth";
+import { daysLeft, hasPro, subscriptionState } from "../../src/billing";
 import { atRiskOrders, companyHealth, managementInsights } from "../../src/insights";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { OrderCard } from "../../src/components/OrderCard";
@@ -12,7 +13,11 @@ import { formatDuration, formatKm, isLate, minutesSince, rankDrivers } from "../
 export default function Dashboard() {
   const store = useStore();
   const { ready, online, orders, drivers, restaurants, ratings, complaints, company, reload, assignDriver } = store;
-  const { isDriver } = usePermissions();
+  const { isDriver, isAdmin } = usePermissions();
+  const authCompany = useAuth().company ?? company;
+  const pro = hasPro(authCompany);
+  const subState = subscriptionState(authCompany);
+  const subDays = daysLeft(authCompany);
   const [refreshing, setRefreshing] = useState(false);
   // نعيد الرسم كل دقيقة عشان تتحدث الأوقات والتأخير
   const [, tick] = useState(0);
@@ -61,6 +66,23 @@ export default function Dashboard() {
       }
     >
       <OfflineBanner online={online} onRetry={reload} />
+      {(subState === "expired" || subState === "grace" || (subState === "trialing" && subDays <= 7) || (subState === "active" && subDays <= 5)) && (
+        <Card
+          onPress={isAdmin ? () => router.push("/billing") : undefined}
+          style={{ borderColor: subState === "expired" ? colors.danger : colors.warning, backgroundColor: subState === "expired" ? "#FEF2F2" : "#FFFBEB" }}
+        >
+          <Text style={[s.bold, { color: subState === "expired" ? colors.danger : colors.warning }]}>
+            {subState === "expired"
+              ? "⛔ انتهى اشتراك الشركة: ما تقدر تضيف طلبات جديدة"
+              : subState === "grace"
+                ? `⚠️ انتهى الاشتراك. باقي ${subDays} يوم مهلة قبل إيقاف الطلبات الجديدة`
+                : subState === "trialing"
+                  ? `⏳ باقي ${subDays} يوم على نهاية التجربة المجانية`
+                  : `⏳ باقي ${subDays} يوم على تجديد الاشتراك`}
+          </Text>
+          <Muted style={{ marginTop: 4 }}>{isAdmin ? "اضغط هنا للاشتراك أو التجديد" : "بلّغ مدير الشركة يجدد الاشتراك"}</Muted>
+        </Card>
+      )}
 
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
         <StatCard label={`طلبات اليوم${diff ? ` (${diff > 0 ? "+" : ""}${diff} عن أمس)` : ""}`} value={todays.length} icon="receipt-outline" />
@@ -78,6 +100,7 @@ export default function Dashboard() {
         </Text>
       </View>
 
+      {pro && (
       <Card onPress={() => router.push("/ops")} style={{ borderColor: health.color }}>
         <Row>
           <View style={{ flex: 1 }}>
@@ -89,8 +112,9 @@ export default function Dashboard() {
           <Button label="غرفة العمليات" icon="pulse-outline" variant="outline" onPress={() => router.push("/ops")} style={{ paddingVertical: 8 }} />
         </Row>
       </Card>
+      )}
 
-      {insights.length > 0 && (
+      {pro && insights.length > 0 && (
         <Card onPress={() => router.push("/assistant")} style={{ backgroundColor: "#F5F3FF", borderColor: "#DDD6FE" }}>
           <Text style={[s.bold, { color: colors.purple, marginBottom: 6 }]}>✨ المساعد الذكي</Text>
           {insights.map((i, k) => (

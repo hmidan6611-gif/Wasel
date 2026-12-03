@@ -31,6 +31,11 @@ export const toCompany = (r: any): Company => ({
   slaMinutes: r.sla_minutes,
   driverSharePct: Number(r.driver_share_pct),
   restaurantCommissionPct: Number(r.restaurant_commission_pct),
+  plan: r.plan ?? "trial",
+  billingCycle: r.billing_cycle ?? "monthly",
+  trialEndsAt: r.trial_ends_at ?? new Date(Date.now() + 30 * 864e5).toISOString(),
+  paidUntil: r.paid_until ?? undefined,
+  customPrice: r.custom_price != null ? Number(r.custom_price) : undefined,
 });
 /* eslint-enable @typescript-eslint/no-explicit-any */
 

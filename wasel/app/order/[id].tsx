@@ -201,7 +201,7 @@ export default function OrderDetails() {
                 <Text style={s.text}>الخدمة</Text>
                 <Stars value={rating.serviceStars} size={18} />
               </Row>
-              {rating.comment ? <Muted style={{ marginTop: 6 }}>"{rating.comment}"</Muted> : null}
+              {rating.comment ? <Muted style={{ marginTop: 6 }}>«{rating.comment}»</Muted> : null}
             </>
           )}
           {orderComplaints.map((c) => (

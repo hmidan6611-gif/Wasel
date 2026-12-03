@@ -98,6 +98,7 @@ function Gate() {
         <Stack.Screen name="complaints" options={{ title: "الشكاوى" }} />
         <Stack.Screen name="ops" options={{ title: "غرفة العمليات" }} />
         <Stack.Screen name="assistant" options={{ title: "المساعد الذكي" }} />
+        <Stack.Screen name="billing" options={{ title: "الاشتراك والفواتير" }} />
         <Stack.Screen name="platform" options={{ title: "منصة واصل" }} />
         <Stack.Screen name="track/[token]" options={{ title: "تتبع الطلب" }} />
       </Stack>

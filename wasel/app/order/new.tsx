@@ -1,3 +1,4 @@
+import { hasPro } from "../../src/billing";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
@@ -30,7 +31,8 @@ export default function NewOrder() {
   const [amount, setAmount] = useState(source ? String(source.amount) : "");
   const [fee, setFee] = useState(source ? String(source.deliveryFee) : lastFee);
   const [notes, setNotes] = useState(source?.notes ?? "");
-  const [driverId, setDriverId] = useState(company.autoAssign ? "auto" : "none");
+  const pro = hasPro(company);
+  const [driverId, setDriverId] = useState(company.autoAssign && pro ? "auto" : "none");
   const initialLoc = source?.lat != null ? `${source.lat},${source.lng}` : initialCustomer?.lat != null ? `${initialCustomer.lat},${initialCustomer.lng}` : "";
   const [loc, setLoc] = useState(initialLoc);
   const point = parseLatLng(loc);
@@ -171,10 +173,10 @@ export default function NewOrder() {
         <Field label="ملاحظات (اختياري)" value={notes} onChangeText={setNotes} />
 
         <Title>السائق</Title>
-        <Pressable onPress={() => setDriverId("auto")} style={[s.pickRow, driverId === "auto" && s.pickRowActive]}>
+        <Pressable onPress={() => (pro ? setDriverId("auto") : router.push("/billing"))} style={[s.pickRow, driverId === "auto" && s.pickRowActive, !pro && { opacity: 0.6 }]}>
           <View style={{ flex: 1 }}>
-            <Text style={s.text}>⚡ اختيار تلقائي ذكي{ranked[0] ? ` (${ranked[0].driver.name})` : ""}</Text>
-            <Muted>حسب المسافة، ضغط العمل، نوع المركبة، السرعة والتقييم</Muted>
+            <Text style={s.text}>⚡ اختيار تلقائي ذكي{pro && ranked[0] ? ` (${ranked[0].driver.name})` : ""}</Text>
+            <Muted>{pro ? "حسب المسافة، ضغط العمل، نوع المركبة، السرعة والتقييم" : "⭐ ضمن الباقة الاحترافية"}</Muted>
           </View>
         </Pressable>
         <Pressable onPress={() => setDriverId("none")} style={[s.pickRow, driverId === "none" && s.pickRowActive]}>

@@ -1,6 +1,7 @@
 import { router, Stack } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
+import { ProGate } from "../src/components/ProGate";
 import { DriversMap } from "../src/components/DriversMap";
 import { Badge, Bar, Button, Card, Muted, Row, s, StatCard, Title } from "../src/components/ui";
 import { notify } from "../src/confirm";
@@ -15,7 +16,15 @@ const levelColor = { late: colors.danger, high: colors.warning, medium: "#CA8A04
 const levelLabel = { late: "متأخر", high: "متوقع يتأخر", medium: "انتبه", ok: "" };
 
 /** غرفة العمليات المباشرة: كل شي يتحدث لحظياً */
-export default function OpsRoom() {
+export default function OpsRoomGate() {
+  return (
+    <ProGate feature="غرفة العمليات المباشرة">
+      <OpsRoom />
+    </ProGate>
+  );
+}
+
+function OpsRoom() {
   const store = useStore();
   const { orders, drivers, restaurants, customers, ratings, company, reload, assignDriver, autoAssignAll } = store;
   const [, tick] = useState(0);

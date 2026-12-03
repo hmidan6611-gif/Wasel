@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { billingErrorText } from "./billing";
 import { router } from "expo-router";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Platform } from "react-native";
@@ -200,7 +201,8 @@ const Ctx = createContext<Store | null>(null);
 export const isActive = (o: Order) => o.status === "assigned" || o.status === "picked" || o.status === "new";
 
 const errorText = (m: string) =>
-  m.includes("wrong code")
+  billingErrorText(m) ??
+  (m.includes("wrong code")
     ? "رمز التسليم غير صحيح. اطلبه من العميل."
     : m.includes("photo required")
       ? "لازم تصوير الطلب عند التسليم."
@@ -208,7 +210,7 @@ const errorText = (m: string) =>
         ? "هذا الطلب مو لك."
         : m.includes("not waiting") || m.includes("not active") || m.includes("not assigned")
           ? "حالة الطلب تغيّرت. حدّث الصفحة."
-          : m;
+          : m);
 
 const fail = (error: { message: string } | null) => {
   if (error) notify("ما نجح", errorText(error.message));

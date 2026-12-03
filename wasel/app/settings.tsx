@@ -82,6 +82,7 @@ export default function Settings() {
         </Row>
       </Card>
 
+      {isAdmin && <Button label="الاشتراك والفواتير" icon="card-outline" variant="outline" onPress={() => router.push("/billing")} style={{ marginBottom: 12 }} />}
       {isAdmin && <Button label="إعدادات الشركة والصلاحيات والعمولات" icon="business-outline" onPress={() => router.push("/company")} style={{ marginBottom: 12 }} />}
       {isManager && (
         <Row style={{ marginBottom: 12 }}>

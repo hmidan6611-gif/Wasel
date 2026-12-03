@@ -133,7 +133,7 @@ export function DriverRecord({ driverId }: { driverId: string }) {
                       {formatDate(r.createdAt)}
                     </Muted>
                   </Row>
-                  {r.comment ? <Text style={[s.text, { marginTop: 6 }]}>"{r.comment}"</Text> : null}
+                  {r.comment ? <Text style={[s.text, { marginTop: 6 }]}>«{r.comment}»</Text> : null}
                 </Card>
               );
             })

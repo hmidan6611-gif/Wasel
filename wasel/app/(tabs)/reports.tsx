@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Platform, ScrollView, Share, Text, View } from "react-native";
 import { Button, Card, Divider, Loading, Muted, Row, s, Segmented, StatCard, Title } from "../../src/components/ui";
+import { ProGate } from "../../src/components/ProGate";
 import { useStore } from "../../src/store";
 import { colors, formatDate, formatMoney, orderStatusLabel, startOfDay } from "../../src/theme";
 import type { Order } from "../../src/types";
@@ -192,6 +193,7 @@ export default function Reports() {
         </Row>
       </Card>
 
+      <ProGate feature="تقارير الأرباح والعمولات" compact>
       <Card style={{ borderColor: colors.success }}>
         <Title>💰 الأرباح والعمولات</Title>
         <Row><Text style={s.muted}>رسوم التوصيل</Text><Text style={s.text}>{formatMoney(extra.e.totalFees)}</Text></Row>
@@ -206,6 +208,7 @@ export default function Reports() {
           </Muted>
         ))}
       </Card>
+      </ProGate>
 
       <Card>
         <Title>⭐ رضا العملاء</Title>

@@ -1,6 +1,7 @@
 import { router, Stack } from "expo-router";
 import { useMemo, useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ProGate } from "../src/components/ProGate";
 import { Button, Card, s, Title } from "../src/components/ui";
 import { askAssistant, managementInsights } from "../src/insights";
 import { useStore } from "../src/store";
@@ -11,7 +12,15 @@ const suggestions = ["شنو وضع الشركة؟", "الطلبات المتأ�
 type Msg = { from: "me" | "bot"; text: string };
 
 /** المساعد الذكي للإدارة: ملخص تلقائي + أسئلة بلغة عادية */
-export default function Assistant() {
+export default function AssistantGate() {
+  return (
+    <ProGate feature="المساعد الذكي">
+      <Assistant />
+    </ProGate>
+  );
+}
+
+function Assistant() {
   const store = useStore();
   const insights = useMemo(() => managementInsights(store, store.company), [store]);
   const [q, setQ] = useState("");
