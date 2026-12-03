@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import {
   ActivityIndicator,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -266,6 +267,7 @@ export const s = StyleSheet.create({
     backgroundColor: "#fff",
     marginTop: 6,
   },
+  backdrop: { flex: 1, backgroundColor: "#0008", alignItems: "center", justifyContent: "center" },
   pickRowActive: { borderColor: colors.primary, backgroundColor: colors.primaryLight + "66" },
   offline: {
     flexDirection: "row",
@@ -341,3 +343,75 @@ export const s = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
   },
 });
+
+/** نافذة اختيار سبب (إلغاء / رفض) مع أسباب جاهزة ونص حر */
+export function ReasonModal({
+  visible,
+  title,
+  reasons,
+  confirmLabel = "تأكيد",
+  danger,
+  onSubmit,
+  onClose,
+}: {
+  visible: boolean;
+  title: string;
+  reasons: string[];
+  confirmLabel?: string;
+  danger?: boolean;
+  onSubmit: (reason: string) => void;
+  onClose: () => void;
+}) {
+  const [picked, setPicked] = React.useState("");
+  const [text, setText] = React.useState("");
+  React.useEffect(() => {
+    if (visible) {
+      setPicked("");
+      setText("");
+    }
+  }, [visible]);
+  const reason = [picked, text.trim()].filter(Boolean).join(" — ");
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={s.backdrop} onPress={onClose}>
+        <Pressable style={[s.card, { width: "92%", maxWidth: 460, padding: 18 }]} onPress={() => {}}>
+          <Text style={s.title}>{title}</Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+            {reasons.map((r) => (
+              <Pressable key={r} onPress={() => setPicked(picked === r ? "" : r)} style={[s.chip, picked === r && s.chipActive]}>
+                <Text style={[s.chipText, picked === r && { color: "#fff" }]}>{r}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <TextInput placeholder="تفاصيل (اختياري)" placeholderTextColor="#94A3B8" value={text} onChangeText={setText} style={[s.input, { marginBottom: 12 }]} />
+          <View style={s.row}>
+            <Button label="رجوع" variant="ghost" onPress={onClose} style={{ flex: 1 }} />
+            <Button label={confirmLabel} variant={danger ? "danger" : "primary"} onPress={() => onSubmit(reason)} style={{ flex: 1 }} />
+          </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+/** نجوم التقييم (للعرض أو الاختيار) */
+export function Stars({ value, onChange, size = 22 }: { value: number; onChange?: (v: number) => void; size?: number }) {
+  return (
+    <View style={{ flexDirection: "row", gap: 2 }}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Pressable key={n} disabled={!onChange} onPress={() => onChange?.(n)} hitSlop={4}>
+          <Ionicons name={n <= Math.round(value) ? "star" : "star-outline"} size={size} color="#F59E0B" />
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+/** شريط تقدم صغير */
+export function Bar({ value, color = colors.primary }: { value: number; color?: string }) {
+  return (
+    <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.border, overflow: "hidden", flex: 1 }}>
+      <View style={{ width: `${Math.max(0, Math.min(100, value * 100))}%`, height: "100%", backgroundColor: color }} />
+    </View>
+  );
+}

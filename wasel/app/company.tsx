@@ -1,0 +1,132 @@
+import * as Clipboard from "expo-clipboard";
+import { Stack } from "expo-router";
+import { useEffect, useState } from "react";
+import { ScrollView, Share, Switch, Text, View } from "react-native";
+import { useAuth } from "../src/auth";
+import { Button, Card, Field, Muted, Row, s, Title } from "../src/components/ui";
+import { confirm, notify } from "../src/confirm";
+import { useStore } from "../src/store";
+import { colors } from "../src/theme";
+import { parseAmount } from "../src/utils";
+
+/** إعدادات الشركة: الصلاحيات، إثبات التسليم، التوزيع التلقائي، وقت التوصيل، العمولات */
+export default function CompanySettings() {
+  const { company, updateCompany } = useStore();
+  const { refresh } = useAuth();
+  const [name, setName] = useState(company.name);
+  const [support, setSupport] = useState(company.supportPhone);
+  const [sla, setSla] = useState(String(company.slaMinutes));
+  const [share, setShare] = useState(String(company.driverSharePct));
+  const [restPct, setRestPct] = useState(String(company.restaurantCommissionPct));
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setName(company.name);
+    setSupport(company.supportPhone);
+  }, [company.name, company.supportPhone]);
+
+  const toggle = async (key: string, value: boolean) => {
+    if (await updateCompany({ [key]: value })) refresh();
+  };
+
+  const save = async () => {
+    const slaN = Math.round(parseAmount(sla));
+    const shareN = parseAmount(share);
+    const restN = parseAmount(restPct);
+    if (!name.trim()) return notify("ناقص", "اكتب اسم الشركة.");
+    if (slaN < 10 || slaN > 240) return notify("وقت التوصيل", "اكتب رقم بين 10 و 240 دقيقة.");
+    if (shareN > 100 || restN > 100) return notify("النسبة", "النسبة لازم تكون من 0 إلى 100.");
+    setBusy(true);
+    const ok = await updateCompany({ name: name.trim(), support_phone: support.trim(), sla_minutes: slaN, driver_share_pct: shareN, restaurant_commission_pct: restN });
+    setBusy(false);
+    if (ok) {
+      await refresh();
+      notify("تم الحفظ", "إعدادات الشركة تحدثت.");
+    }
+  };
+
+  const newCode = () =>
+    confirm("رمز دعوة جديد", "الرمز القديم بيوقف. تكمل؟", async () => {
+      const code = Math.random().toString(16).slice(2, 8).toUpperCase();
+      if (await updateCompany({ invite_code: code })) refresh();
+    });
+
+  const invite = `انضم لشركة «${company.name}» في تطبيق واصل 📍\nسجّل حساب جديد واختر "الانضمام لشركة" واكتب الرمز: ${company.inviteCode}`;
+
+  return (
+    <ScrollView style={s.screen} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+      <Stack.Screen options={{ title: "إعدادات الشركة" }} />
+
+      <Card style={{ backgroundColor: colors.primaryLight, borderColor: colors.primaryLight }}>
+        <Muted>رمز الدعوة للموظفين والسائقين</Muted>
+        <Text style={{ fontSize: 32, fontWeight: "800", letterSpacing: 4, color: colors.primaryDark, textAlign: "left" }}>{company.inviteCode}</Text>
+        <Row style={{ marginTop: 8 }}>
+          <Button label="مشاركة" icon="share-social-outline" onPress={() => Share.share({ message: invite })} style={{ flex: 1 }} />
+          <Button
+            label="نسخ"
+            variant="outline"
+            icon="copy-outline"
+            onPress={async () => {
+              await Clipboard.setStringAsync(company.inviteCode);
+              notify("تم النسخ", company.inviteCode);
+            }}
+            style={{ flex: 1 }}
+          />
+        </Row>
+        <Button label="توليد رمز جديد" variant="ghost" onPress={newCode} />
+      </Card>
+
+      <Card>
+        <Title>بيانات الشركة</Title>
+        <Field label="اسم الشركة" value={name} onChangeText={setName} />
+        <Field label="رقم خدمة العملاء (يظهر للعميل والسائق)" value={support} onChangeText={setSupport} keyboardType="phone-pad" />
+        <Field label="الحد الأقصى لوقت التوصيل (دقيقة) — بعده الطلب متأخر" value={sla} onChangeText={setSla} keyboardType="number-pad" />
+      </Card>
+
+      <Card>
+        <Title>العمولات</Title>
+        <Field label="نصيب السائق من رسوم التوصيل (%)" value={share} onChangeText={setShare} keyboardType="decimal-pad" />
+        <Field label="عمولة الشركة من قيمة طلبات المطاعم (%)" value={restPct} onChangeText={setRestPct} keyboardType="decimal-pad" />
+        <Muted>تقدر تحدد نسبة خاصة لكل سائق أو مطعم من صفحة التعديل.</Muted>
+      </Card>
+
+      <Button label={busy ? "جاري الحفظ..." : "حفظ"} icon="save-outline" onPress={save} disabled={busy} style={{ marginBottom: 14 }} />
+
+      <Card>
+        <Title>الصلاحيات وإثبات التسليم</Title>
+        <Toggle
+          label="السائق لازم يقبل الطلب"
+          hint="الطلب يوصل للسائق كعرض، يقبله أو يرفضه (والرفض ينسجل بسجله)."
+          value={company.requireDriverAccept}
+          onChange={(v) => toggle("require_driver_accept", v)}
+        />
+        <Toggle
+          label="رمز تأكيد العميل (OTP) إلزامي"
+          hint="ما يتسلّم الطلب إلا برمز 4 أرقام يعطيه العميل للسائق."
+          value={company.requireOtp}
+          onChange={(v) => toggle("require_otp", v)}
+        />
+        <Toggle label="تصوير الطلب إلزامي عند التسليم" hint="السائق يصوّر الطلب عند الباب كإثبات." value={company.requirePhoto} onChange={(v) => toggle("require_photo", v)} />
+        <Toggle
+          label="التوزيع التلقائي"
+          hint="أي طلب جديد بدون سائق يتعيّن تلقائياً لأنسب سائق (المسافة، الضغط، المركبة، السرعة)."
+          value={company.autoAssign}
+          onChange={(v) => toggle("auto_assign", v)}
+        />
+      </Card>
+
+    </ScrollView>
+  );
+}
+
+function Toggle({ label, hint, value, onChange }: { label: string; hint: string; value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <View style={{ paddingVertical: 10, borderTopWidth: 1, borderColor: colors.border }}>
+      <Row>
+        <Text style={[s.bold, { flex: 1 }]}>{label}</Text>
+        <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.primary }} />
+      </Row>
+      <Muted style={{ marginTop: 2 }}>{hint}</Muted>
+    </View>
+  );
+}

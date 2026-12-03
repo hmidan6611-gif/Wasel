@@ -6,20 +6,24 @@ import { Button, Field, Muted, s } from "../../src/components/ui";
 import { notify } from "../../src/confirm";
 import { useStore } from "../../src/store";
 import { colors } from "../../src/theme";
-import { parseLatLng, samePhone } from "../../src/utils";
+import { parseAmount, parseLatLng, samePhone } from "../../src/utils";
 
 // إضافة أو تعديل عميل/مطعم. id موجود = تعديل
 export default function PartnerForm() {
   const { type, id } = useLocalSearchParams<{ type?: string; id?: string }>();
   const isRestaurant = type === "restaurant";
-  const { customers, restaurants, addCustomer, addRestaurant, editCustomer, editRestaurant } = useStore();
+  const { customers, restaurants, company, addCustomer, addRestaurant, editCustomer, editRestaurant } = useStore();
   const existing = id ? (isRestaurant ? restaurants : customers).find((x) => x.id === id) : undefined;
   const existingRestaurant = isRestaurant ? restaurants.find((x) => x.id === id) : undefined;
 
   const [name, setName] = useState(existing?.name ?? "");
   const [phone, setPhone] = useState(existing?.phone ?? "");
   const [address, setAddress] = useState(existing?.address ?? "");
-  const [coords, setCoords] = useState(existingRestaurant ? `${existingRestaurant.lat}, ${existingRestaurant.lng}` : "");
+  const existingCustomer = !isRestaurant ? customers.find((x) => x.id === id) : undefined;
+  const [coords, setCoords] = useState(
+    existingRestaurant ? `${existingRestaurant.lat}, ${existingRestaurant.lng}` : existingCustomer?.lat != null ? `${existingCustomer.lat}, ${existingCustomer.lng}` : ""
+  );
+  const [pct, setPct] = useState(existingRestaurant?.commissionPct != null ? String(existingRestaurant.commissionPct) : "");
   const [locating, setLocating] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -43,18 +47,20 @@ export default function PartnerForm() {
 
   const save = async () => {
     if (!name.trim() || !phone.trim() || !address.trim()) return notify("ناقص", "عبّ الاسم والهاتف والعنوان.");
-    if (isRestaurant && coords.trim() && !parsed) return notify("الموقع", "ما فهمنا الإحداثيات. الصق رابط خرائط Google أو اكتبها بالشكل 29.33, 48.07");
+    if (coords.trim() && !parsed) return notify("الموقع", "ما فهمنا الإحداثيات. الصق رابط خرائط Google أو اكتبها بالشكل 29.33, 48.07");
     setSaving(true);
     const base = { name: name.trim(), phone: phone.trim(), address: address.trim() };
     let ok = true;
     if (isRestaurant) {
       // إذا ما انكتبت الإحداثيات نحط موقع وسط مدينة الكويت
       const loc = parsed ?? (existingRestaurant ? { lat: existingRestaurant.lat, lng: existingRestaurant.lng } : { lat: 29.3759, lng: 47.9774 });
-      if (existing) ok = await editRestaurant(existing.id, { ...base, ...loc });
-      else await addRestaurant({ ...base, ...loc });
+      const commissionPct = pct.trim() ? parseAmount(pct) : undefined;
+      if (existing) ok = await editRestaurant(existing.id, { ...base, ...loc, commissionPct });
+      else await addRestaurant({ ...base, ...loc, commissionPct });
     } else {
-      if (existing) ok = await editCustomer(existing.id, base);
-      else ok = !!(await addCustomer(base));
+      const loc = parsed ? { lat: parsed.lat, lng: parsed.lng } : {};
+      if (existing) ok = await editCustomer(existing.id, { ...base, ...loc });
+      else ok = !!(await addCustomer({ ...base, ...loc }));
     }
     setSaving(false);
     if (ok) router.back();
@@ -73,9 +79,12 @@ export default function PartnerForm() {
         )}
         <Field label="العنوان" value={address} onChangeText={setAddress} placeholder="المنطقة، القطعة، الشارع، المبنى" />
         {isRestaurant && (
+          <Field label={`عمولة الشركة من طلبات المطعم % (فاضي = ${company.restaurantCommissionPct}%)`} value={pct} onChangeText={setPct} keyboardType="decimal-pad" />
+        )}
+        {(
           <>
             <Field
-              label="موقع المطعم على الخريطة"
+              label={isRestaurant ? "موقع المطعم على الخريطة" : "موقع العميل (اختياري)"}
               value={coords}
               onChangeText={setCoords}
               placeholder="الصق رابط خرائط Google أو 29.3375, 48.0763"
@@ -94,7 +103,7 @@ export default function PartnerForm() {
               disabled={locating}
               style={{ marginBottom: 6 }}
             />
-            <Muted style={{ marginBottom: 8 }}>الموقع يساعد التطبيق يقترح أقرب سائق للمطعم.</Muted>
+            <Muted style={{ marginBottom: 8 }}>{isRestaurant ? "الموقع يساعد التطبيق يقترح أقرب سائق للمطعم." : "الموقع يحسّن الوقت المتوقع وتتبع العميل وأفضل مسار للسائق."}</Muted>
           </>
         )}
         <View style={{ height: 10 }} />

@@ -45,3 +45,25 @@ export async function showNotification(title: string, body: string, data?: Recor
     trigger: Platform.OS === "android" ? { channelId: "orders" } : null,
   });
 }
+
+/**
+ * تسجيل رمز الإشعارات في السيرفر (Expo Push) عشان توصل الإشعارات والتطبيق مقفول.
+ * يحتاج projectId من EAS؛ بدونه نرجع false ونكتفي بالإشعارات المحلية.
+ */
+export async function registerPushToken(userId: string): Promise<boolean> {
+  if (Platform.OS === "web") return false;
+  try {
+    const Constants = (await import("expo-constants")).default;
+    const projectId =
+      (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId ??
+      Constants.easConfig?.projectId;
+    if (!projectId) return false;
+    if (!(await setupNotifications())) return false;
+    const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
+    const { supabase } = await import("./supabase");
+    const { error } = await supabase.from("push_tokens").upsert({ token, user_id: userId, updated_at: new Date().toISOString() });
+    return !error;
+  } catch {
+    return false;
+  }
+}

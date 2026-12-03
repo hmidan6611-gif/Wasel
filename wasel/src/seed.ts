@@ -80,5 +80,5 @@ export function makeSeed(): AppData {
     });
   });
 
-  return { orders, drivers, customers, restaurants, nextOrderNumber: n };
+  return { orders, drivers, customers, restaurants, ratings: [], complaints: [], violations: [], events: [], nextOrderNumber: n };
 }

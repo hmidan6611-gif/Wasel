@@ -1,5 +1,7 @@
-import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { Redirect, router } from "expo-router";
+import { useEffect, useMemo, useState } from "react";
+import { usePermissions } from "../../src/auth";
+import { atRiskOrders, companyHealth, managementInsights } from "../../src/insights";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { OrderCard } from "../../src/components/OrderCard";
 import { Button, Card, Empty, Loading, Muted, OfflineBanner, Row, s, StatCard, Title } from "../../src/components/ui";
@@ -8,7 +10,9 @@ import { colors, formatMoney, startOfDay } from "../../src/theme";
 import { formatDuration, formatKm, isLate, minutesSince, rankDrivers } from "../../src/utils";
 
 export default function Dashboard() {
-  const { ready, online, orders, drivers, restaurants, reload, assignDriver } = useStore();
+  const store = useStore();
+  const { ready, online, orders, drivers, restaurants, ratings, complaints, company, reload, assignDriver } = store;
+  const { isDriver } = usePermissions();
   const [refreshing, setRefreshing] = useState(false);
   // نعيد الرسم كل دقيقة عشان تتحدث الأوقات والتأخير
   const [, tick] = useState(0);
@@ -17,6 +21,11 @@ export default function Dashboard() {
     return () => clearInterval(t);
   }, []);
 
+  const health = useMemo(() => companyHealth(store, company), [store, company]);
+  const insights = useMemo(() => managementInsights(store, company).slice(0, 3), [store, company]);
+  const risk = useMemo(() => atRiskOrders(store, company.slaMinutes).filter((r) => r.level === "high"), [store, company]);
+
+  if (isDriver) return <Redirect href="/my" />;
   if (!ready) return <Loading />;
 
   const today = startOfDay();
@@ -30,7 +39,7 @@ export default function Dashboard() {
   const available = drivers.filter((d) => d.status === "available").length;
   const online_ = drivers.filter((d) => d.status !== "offline").length;
   const waiting = orders.filter((o) => o.status === "new").sort((a, b) => a.createdAt - b.createdAt);
-  const late = active.filter(isLate).sort((a, b) => a.createdAt - b.createdAt);
+  const late = active.filter((o) => isLate(o, company.slaMinutes)).sort((a, b) => a.createdAt - b.createdAt);
   const recent = [...orders].sort((a, b) => b.createdAt - a.createdAt).slice(0, 5);
   const times = delivered.filter((o) => o.deliveredAt).map((o) => (o.deliveredAt! - o.createdAt) / 60000);
   const avgTime = times.length ? Math.round(times.reduce((a, b) => a + b, 0) / times.length) : 0;
@@ -69,6 +78,35 @@ export default function Dashboard() {
         </Text>
       </View>
 
+      <Card onPress={() => router.push("/ops")} style={{ borderColor: health.color }}>
+        <Row>
+          <View style={{ flex: 1 }}>
+            <Muted>❤️ مؤشر صحة الشركة (7 أيام)</Muted>
+            <Text style={[s.bold, { fontSize: 22, color: health.color }]}>
+              {health.score ? `${health.score}/100` : "-"} <Text style={{ fontSize: 15 }}>{health.grade}</Text>
+            </Text>
+          </View>
+          <Button label="غرفة العمليات" icon="pulse-outline" variant="outline" onPress={() => router.push("/ops")} style={{ paddingVertical: 8 }} />
+        </Row>
+      </Card>
+
+      {insights.length > 0 && (
+        <Card onPress={() => router.push("/assistant")} style={{ backgroundColor: "#F5F3FF", borderColor: "#DDD6FE" }}>
+          <Text style={[s.bold, { color: colors.purple, marginBottom: 6 }]}>✨ المساعد الذكي</Text>
+          {insights.map((i, k) => (
+            <Text key={k} style={[s.text, { marginBottom: 4 }]}>
+              {i.icon} {i.text}
+            </Text>
+          ))}
+        </Card>
+      )}
+
+      {complaints.some((c) => c.status === "open") && (
+        <Card onPress={() => router.push("/complaints")} style={{ borderColor: colors.warning, backgroundColor: "#FFFBEB" }}>
+          <Text style={[s.bold, { color: colors.warning }]}>📣 {complaints.filter((c) => c.status === "open").length} شكوى جديدة تحتاج رد</Text>
+        </Card>
+      )}
+
       <Row style={{ marginBottom: 16 }}>
         <Button label="طلب جديد" icon="add-circle-outline" onPress={() => router.push("/order/new")} style={{ flex: 1 }} />
         <Button label="وضع السائق" icon="navigate-outline" variant="outline" onPress={() => router.push("/driver/tracking")} style={{ flex: 1 }} />
@@ -87,11 +125,24 @@ export default function Dashboard() {
         </Card>
       )}
 
+      {risk.length > 0 && (
+        <Card style={{ borderColor: colors.warning, backgroundColor: "#FFFBEB" }}>
+          <Text style={[s.bold, { color: colors.warning }]}>⏳ {risk.length} طلب متوقع يتأخر</Text>
+          {risk.slice(0, 4).map((r) => (
+            <Pressable key={r.order.id} onPress={() => router.push(`/order/${r.order.id}`)} style={{ paddingVertical: 6 }}>
+              <Text style={s.text}>
+                #{r.order.number} — متوقع {r.expectedTotal} د من {company.slaMinutes} · {r.reason}
+              </Text>
+            </Pressable>
+          ))}
+        </Card>
+      )}
+
       {waiting.length > 0 && (
         <Card style={{ borderColor: colors.info, backgroundColor: "#EFF6FF" }}>
           <Text style={[s.bold, { color: colors.info }]}>⚠️ {waiting.length} طلب بانتظار تعيين سائق</Text>
           {waiting.slice(0, 5).map((o) => {
-            const best = rankDrivers(drivers, orders, restaurants.find((r) => r.id === o.restaurantId))[0];
+            const best = rankDrivers(drivers, orders, restaurants.find((r) => r.id === o.restaurantId), undefined, ratings)[0];
             return (
               <Row key={o.id} style={{ paddingVertical: 8, borderTopWidth: 1, borderColor: "#DBEAFE" }}>
                 <Pressable onPress={() => router.push(`/order/${o.id}`)} style={{ flex: 1 }}>
@@ -111,7 +162,7 @@ export default function Dashboard() {
               </Row>
             );
           })}
-          <Muted style={{ marginTop: 6 }}>⚡ يعيّن أنسب سائق: المتاح والأقرب للمطعم.</Muted>
+          <Muted style={{ marginTop: 6 }}>⚡ يعيّن أنسب سائق حسب المسافة وضغط العمل ونوع المركبة والسرعة والتقييم.</Muted>
         </Card>
       )}
 

@@ -1,5 +1,21 @@
 export type OrderStatus = "new" | "assigned" | "picked" | "delivered" | "cancelled";
 export type DriverStatus = "available" | "busy" | "offline";
+export type Role = "owner" | "admin" | "dispatcher" | "driver";
+
+export interface Company {
+  id: string;
+  name: string;
+  supportPhone: string;
+  inviteCode: string;
+  active: boolean;
+  requireDriverAccept: boolean;
+  requireOtp: boolean;
+  requirePhoto: boolean;
+  autoAssign: boolean;
+  slaMinutes: number;
+  driverSharePct: number; // نصيب السائق من رسوم التوصيل
+  restaurantCommissionPct: number; // عمولة الشركة من قيمة الطلب
+}
 
 export interface Order {
   id: string;
@@ -15,8 +31,14 @@ export interface Order {
   status: OrderStatus;
   createdAt: number;
   updatedAt: number;
+  assignedAt?: number;
+  acceptedAt?: number;
+  pickedAt?: number;
   deliveredAt?: number;
-  trackingToken?: string;
+  cancelledAt?: number;
+  cancelReason?: string;
+  lat?: number; // موقع التوصيل (اختياري)
+  lng?: number;
 }
 
 export interface Driver {
@@ -28,6 +50,8 @@ export interface Driver {
   lat: number;
   lng: number;
   lastSeen: number;
+  userId?: string; // حساب الدخول المرتبط
+  commissionPct?: number; // نسبة خاصة (لو فاضية نستخدم نسبة الشركة)
 }
 
 export interface Customer {
@@ -35,6 +59,8 @@ export interface Customer {
   name: string;
   phone: string;
   address: string;
+  lat?: number;
+  lng?: number;
 }
 
 export interface Restaurant {
@@ -44,6 +70,60 @@ export interface Restaurant {
   address: string;
   lat: number;
   lng: number;
+  commissionPct?: number;
+}
+
+export interface Rating {
+  orderId: string;
+  driverId?: string;
+  driverStars: number;
+  serviceStars: number;
+  comment?: string;
+  createdAt: number;
+}
+
+export type ComplaintStatus = "open" | "in_progress" | "resolved";
+export interface Complaint {
+  id: string;
+  orderId?: string;
+  customerId?: string;
+  driverId?: string;
+  source: "customer" | "staff";
+  category: string;
+  message: string;
+  status: ComplaintStatus;
+  resolution?: string;
+  createdAt: number;
+  resolvedAt?: number;
+}
+
+export interface Violation {
+  id: string;
+  driverId: string;
+  orderId?: string;
+  type: string;
+  note?: string;
+  points: number;
+  createdAt: number;
+}
+
+export interface OrderEvent {
+  id: number;
+  orderId: string;
+  type: string;
+  driverId?: string;
+  note?: string;
+  createdAt: number;
+}
+
+export interface DeliveryProof {
+  orderId: string;
+  photoPath?: string;
+  signatureSvg?: string;
+  lat?: number;
+  lng?: number;
+  otpVerified: boolean;
+  createdAt: number;
 }
 
 export interface AppData {
@@ -51,5 +131,9 @@ export interface AppData {
   drivers: Driver[];
   customers: Customer[];
   restaurants: Restaurant[];
+  ratings: Rating[];
+  complaints: Complaint[];
+  violations: Violation[];
+  events: OrderEvent[];
   nextOrderNumber: number;
 }

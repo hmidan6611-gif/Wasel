@@ -5,12 +5,12 @@ import { Badge, Button, Field, Muted, PickList, s, Segmented, Title } from "../.
 import { notify } from "../../src/confirm";
 import { useStore } from "../../src/store";
 import { colors, driverStatusColor, driverStatusLabel, formatMoney } from "../../src/theme";
-import { etaMinutes, formatKm, parseAmount, rankDrivers, samePhone } from "../../src/utils";
+import { etaMinutes, formatKm, parseAmount, parseLatLng, rankDrivers, samePhone } from "../../src/utils";
 
 export default function NewOrder() {
   // from = نسخ طلب سابق (إعادة الطلب)، customerId = طلب لعميل محدد
   const params = useLocalSearchParams<{ from?: string; customerId?: string }>();
-  const { customers, restaurants, drivers, orders, addOrder, addCustomer } = useStore();
+  const { customers, restaurants, drivers, orders, ratings, company, addOrder, addCustomer, editCustomer } = useStore();
   const source = orders.find((o) => o.id === params.from);
   const initialCustomer = customers.find((c) => c.id === (source?.customerId ?? params.customerId));
 
@@ -30,11 +30,14 @@ export default function NewOrder() {
   const [amount, setAmount] = useState(source ? String(source.amount) : "");
   const [fee, setFee] = useState(source ? String(source.deliveryFee) : lastFee);
   const [notes, setNotes] = useState(source?.notes ?? "");
-  const [driverId, setDriverId] = useState("none");
+  const [driverId, setDriverId] = useState(company.autoAssign ? "auto" : "none");
+  const initialLoc = source?.lat != null ? `${source.lat},${source.lng}` : initialCustomer?.lat != null ? `${initialCustomer.lat},${initialCustomer.lng}` : "";
+  const [loc, setLoc] = useState(initialLoc);
+  const point = parseLatLng(loc);
   const [saving, setSaving] = useState(false);
 
   const restaurant = restaurants.find((r) => r.id === restaurantId);
-  const ranked = useMemo(() => rankDrivers(drivers, orders, restaurant), [drivers, orders, restaurant]);
+  const ranked = useMemo(() => rankDrivers(drivers, orders, restaurant, undefined, ratings, point ?? undefined), [drivers, orders, restaurant, ratings, point?.lat, point?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
   const total = parseAmount(amount) + parseAmount(fee);
 
   // تنبيه لو الرقم موجود لعميل ثاني (نتفادى تكرار العملاء)
@@ -43,7 +46,10 @@ export default function NewOrder() {
   const pickCustomer = (id: string) => {
     setCustomerId(id);
     const c = customers.find((x) => x.id === id);
-    if (c) setAddress(c.address);
+    if (c) {
+      setAddress(c.address);
+      setLoc(c.lat != null && c.lng != null ? `${c.lat},${c.lng}` : "");
+    }
   };
 
   const switchToExisting = (id: string) => {
@@ -65,16 +71,22 @@ export default function NewOrder() {
     if (newCustomer) {
       if (phoneMatch) cid = phoneMatch.id;
       else {
-        const c = await addCustomer({ name: cName.trim(), phone: cPhone.trim(), address: address.trim() });
+        const c = await addCustomer({ name: cName.trim(), phone: cPhone.trim(), address: address.trim(), ...(point ? { lat: point.lat, lng: point.lng } : {}) });
         if (!c) return setSaving(false);
         cid = c.id;
       }
     }
 
+    // نحفظ موقع العميل عشان الطلبات الجاية
+    const existing = customers.find((c) => c.id === cid);
+    if (point && existing && existing.lat == null) editCustomer(cid, { lat: point.lat, lng: point.lng });
+
     const order = await addOrder({
       customerId: cid,
       restaurantId,
-      driverId: driverId === "none" ? undefined : driverId,
+      driverId: driverId === "none" ? undefined : driverId === "auto" ? ranked[0]?.driver.id : driverId,
+      lat: point?.lat,
+      lng: point?.lng,
       items: items.trim(),
       amount: parseAmount(amount),
       deliveryFee: parseAmount(fee),
@@ -145,6 +157,8 @@ export default function NewOrder() {
 
         <View style={{ height: 16 }} />
         <Field label="عنوان التوصيل" value={address} onChangeText={setAddress} placeholder="المنطقة، القطعة، الشارع، المنزل" />
+        <Field label="موقع العميل (اختياري): الصق رابط خرائط Google أو الإحداثيات" value={loc} onChangeText={setLoc} autoCapitalize="none" placeholder="https://maps.google.com/... أو 29.37,47.98" />
+        {loc ? <Muted style={{ marginTop: -8, marginBottom: 12, color: point ? colors.success : colors.danger }}>{point ? `📍 ${point.lat.toFixed(5)}, ${point.lng.toFixed(5)} — يحسّن الوقت المتوقع والتوزيع والتتبع` : "ما قدرنا نقرأ الموقع"}</Muted> : null}
         <Field label="محتوى الطلب" value={items} onChangeText={setItems} multiline placeholder="مثال: 2 شاورما + بطاطا" />
         <View style={{ flexDirection: "row", gap: 10 }}>
           <View style={{ flex: 1 }}>
@@ -157,6 +171,12 @@ export default function NewOrder() {
         <Field label="ملاحظات (اختياري)" value={notes} onChangeText={setNotes} />
 
         <Title>السائق</Title>
+        <Pressable onPress={() => setDriverId("auto")} style={[s.pickRow, driverId === "auto" && s.pickRowActive]}>
+          <View style={{ flex: 1 }}>
+            <Text style={s.text}>⚡ اختيار تلقائي ذكي{ranked[0] ? ` (${ranked[0].driver.name})` : ""}</Text>
+            <Muted>حسب المسافة، ضغط العمل، نوع المركبة، السرعة والتقييم</Muted>
+          </View>
+        </Pressable>
         <Pressable onPress={() => setDriverId("none")} style={[s.pickRow, driverId === "none" && s.pickRowActive]}>
           <Text style={[s.text, { flex: 1 }]}>تعيين لاحقاً</Text>
         </Pressable>
@@ -170,7 +190,9 @@ export default function NewOrder() {
               <Muted>
                 {r.km != null ? `${formatKm(r.km)} من المطعم · ~${etaMinutes(r.km)} د` : "الموقع غير معروف"}
                 {r.activeCount ? ` · معه ${r.activeCount} طلب` : ""}
+                {r.rating != null ? ` · ${r.rating.toFixed(1)}★` : ""}
               </Muted>
+              {r.reasons.length > 0 && <Muted style={{ color: colors.success }}>{r.reasons.join(" · ")}</Muted>}
             </View>
             <Badge label={driverStatusLabel[r.driver.status]} color={driverStatusColor[r.driver.status]} />
           </Pressable>

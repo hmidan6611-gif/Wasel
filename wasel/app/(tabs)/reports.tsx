@@ -5,6 +5,7 @@ import { useStore } from "../../src/store";
 import { colors, formatDate, formatMoney, orderStatusLabel, startOfDay } from "../../src/theme";
 import type { Order } from "../../src/types";
 import { formatDuration, toCsv } from "../../src/utils";
+import { earnings } from "../../src/insights";
 
 type Period = "1" | "7" | "30" | "90";
 const DAY = 24 * 3600000;
@@ -26,7 +27,8 @@ function Change({ now, before }: { now: number; before: number }) {
 }
 
 export default function Reports() {
-  const { ready, orders, drivers, restaurants, customers } = useStore();
+  const store = useStore();
+  const { ready, orders, drivers, restaurants, customers, ratings, complaints, company } = store;
   const [period, setPeriod] = useState<Period>("7");
 
   const r = useMemo(() => {
@@ -84,6 +86,19 @@ export default function Reports() {
 
     return { inRange, prev, cur, before, chart, hours, peak, byDriver, byRestaurant, byCustomer };
   }, [orders, drivers, restaurants, customers, period]);
+
+  const extra = useMemo(() => {
+    const from = startOfDay() - (Number(period) - 1) * DAY;
+    const e = earnings(store, company, from);
+    const rs = ratings.filter((x) => x.createdAt >= from);
+    const avg = (f: (x: (typeof rs)[number]) => number) => (rs.length ? rs.reduce((a, x) => a + f(x), 0) / rs.length : null);
+    const reasons = new Map<string, number>();
+    orders
+      .filter((o) => o.status === "cancelled" && o.createdAt >= from)
+      .forEach((o) => reasons.set(o.cancelReason || "بدون سبب", (reasons.get(o.cancelReason || "بدون سبب") ?? 0) + 1));
+    const comp = complaints.filter((c) => c.createdAt >= from);
+    return { e, driverStars: avg((x) => x.driverStars), serviceStars: avg((x) => x.serviceStars), ratingsCount: rs.length, reasons: [...reasons].sort((a, b) => b[1] - a[1]), comp };
+  }, [store, company, period, ratings, orders, complaints]);
 
   if (!ready) return <Loading />;
 
@@ -175,6 +190,40 @@ export default function Reports() {
           <Text style={s.bold}>الإجمالي</Text>
           <Text style={[s.bold, { color: colors.primary, fontSize: 18 }]}>{formatMoney(r.cur.sales + r.cur.fees)}</Text>
         </Row>
+      </Card>
+
+      <Card style={{ borderColor: colors.success }}>
+        <Title>💰 الأرباح والعمولات</Title>
+        <Row><Text style={s.muted}>رسوم التوصيل</Text><Text style={s.text}>{formatMoney(extra.e.totalFees)}</Text></Row>
+        <Row style={{ marginTop: 4 }}><Text style={s.muted}>نصيب السائقين</Text><Text style={s.text}>{formatMoney(extra.e.totalDriver)}</Text></Row>
+        <Row style={{ marginTop: 4 }}><Text style={s.muted}>حصة الشركة من الرسوم</Text><Text style={s.text}>{formatMoney(extra.e.companyFromFees)}</Text></Row>
+        <Row style={{ marginTop: 4 }}><Text style={s.muted}>عمولة المطاعم</Text><Text style={s.text}>{formatMoney(extra.e.restaurantCommission)}</Text></Row>
+        <Divider />
+        <Row><Text style={s.bold}>صافي الشركة</Text><Text style={[s.bold, { color: colors.success }]}>{formatMoney(extra.e.companyNet)}</Text></Row>
+        {extra.e.byRestaurant.filter((x) => x.commission > 0).slice(0, 6).map((x) => (
+          <Muted key={x.restaurant.id} style={{ marginTop: 4 }}>
+            {x.restaurant.name}: مبيعات {formatMoney(x.sales)} × {x.pct}% = {formatMoney(x.commission)}
+          </Muted>
+        ))}
+      </Card>
+
+      <Card>
+        <Title>⭐ رضا العملاء</Title>
+        <Text style={s.text}>
+          تقييم السائقين {extra.driverStars != null ? extra.driverStars.toFixed(1) : "-"} · الخدمة {extra.serviceStars != null ? extra.serviceStars.toFixed(1) : "-"} ({extra.ratingsCount} تقييم)
+        </Text>
+        <Text style={[s.text, { marginTop: 4 }]}>
+          الشكاوى: {extra.comp.length} ({extra.comp.filter((c) => c.status !== "resolved").length} مفتوحة)
+        </Text>
+        {extra.reasons.length > 0 && (
+          <>
+            <Divider />
+            <Text style={s.bold}>أسباب الإلغاء</Text>
+            {extra.reasons.slice(0, 6).map(([k, v]) => (
+              <Muted key={k} style={{ marginTop: 2 }}>• {k}: {v}</Muted>
+            ))}
+          </>
+        )}
       </Card>
 
       <Card>

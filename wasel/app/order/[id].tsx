@@ -1,29 +1,44 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Clipboard from "expo-clipboard";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useMemo } from "react";
-import { Linking, Pressable, ScrollView, Share, Text, View } from "react-native";
-import { Badge, Button, Card, Divider, Empty, IconButton, Muted, Row, s, Title } from "../../src/components/ui";
+import { useEffect, useMemo, useState } from "react";
+import { Image, Linking, Pressable, ScrollView, Share, Text, View } from "react-native";
+import { usePermissions } from "../../src/auth";
+import { SignatureView } from "../../src/components/SignaturePad";
+import { complaintCategory, eventLabel, predictDelay } from "../../src/insights";
+import type { DeliveryProof } from "../../src/types";
+import { Badge, Button, Card, Divider, Empty, IconButton, Muted, ReasonModal, Row, s, Stars, Title } from "../../src/components/ui";
 import { confirm, notify } from "../../src/confirm";
 import { useStore } from "../../src/store";
-import { colors, driverStatusColor, driverStatusLabel, formatDate, formatMoney, orderStatusColor, orderStatusLabel } from "../../src/theme";
+import { colors, driverStatusColor, driverStatusLabel, formatDate, formatMoney, formatTime, orderStatusColor, orderStatusLabel } from "../../src/theme";
 import type { OrderStatus } from "../../src/types";
 import { etaMinutes, formatDuration, formatKm, isLate, minutesSince, rankDrivers, trackingLink, whatsappUrl } from "../../src/utils";
 
 const steps: OrderStatus[] = ["new", "assigned", "picked", "delivered"];
-const nextAction: Partial<Record<OrderStatus, { to: OrderStatus; label: string }>> = {
-  assigned: { to: "picked", label: "تم الاستلام من المطعم" },
-  picked: { to: "delivered", label: "تم التسليم للعميل" },
-};
+const cancelReasons = ["العميل ألغى", "المطعم مسكّر / ما عنده الطلب", "ما فيه سائق", "عنوان غلط", "العميل ما يرد", "طلب مكرر"];
 
 export default function OrderDetails() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { orders, customers, restaurants, drivers, setOrderStatus, assignDriver, unassignDriver } = useStore();
+  const store = useStore();
+  const { orders, customers, restaurants, drivers, ratings, complaints, events, company, setOrderStatus, cancelOrder, assignDriver, unassignDriver, driverPickup, getDeliveryCode, getTrackingToken, getProof } = store;
+  const { isManager } = usePermissions();
   const order = orders.find((o) => o.id === id);
+  const [cancelling, setCancelling] = useState(false);
+  const [code, setCode] = useState<string | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  const [proof, setProof] = useState<(DeliveryProof & { photoUrl?: string }) | null>(null);
+  useEffect(() => {
+    if (order && isManager) getTrackingToken(order.id).then(setToken);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [order?.id]);
+  useEffect(() => {
+    if (order?.status === "delivered") getProof(order.id).then(setProof);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [order?.id, order?.status]);
   const restaurant = restaurants.find((r) => r.id === order?.restaurantId);
   const ranked = useMemo(
-    () => (order ? rankDrivers(drivers, orders, restaurant, order.driverId) : []),
-    [drivers, orders, restaurant, order]
+    () => (order ? rankDrivers(drivers, orders, restaurant, order.driverId, ratings, order.lat != null && order.lng != null ? { lat: order.lat, lng: order.lng } : undefined) : []),
+    [drivers, orders, restaurant, order, ratings]
   );
 
   if (!order) return <Empty text="الطلب غير موجود" />;
@@ -31,16 +46,19 @@ export default function OrderDetails() {
   const customer = customers.find((c) => c.id === order.customerId);
   const driver = drivers.find((d) => d.id === order.driverId);
   const closed = order.status === "delivered" || order.status === "cancelled";
-  const action = nextAction[order.status];
   const stepIndex = steps.indexOf(order.status);
-  const late = isLate(order);
-  const link = trackingLink(order.trackingToken);
+  const late = isLate(order, company.slaMinutes);
+  const risk = !closed ? predictDelay(order, store, company.slaMinutes) : null;
+  const rating = ratings.find((r) => r.orderId === order.id);
+  const orderComplaints = complaints.filter((c) => c.orderId === order.id);
+  const timeline = events.filter((e) => e.orderId === order.id).sort((a, b) => a.createdAt - b.createdAt);
+  const link = trackingLink(token ?? undefined);
   const best = ranked[0];
 
-  const statusMessage = () =>
+  const statusMessage = (otp?: string | null) =>
     `مرحباً ${customer?.name ?? ""} 👋\nطلبك رقم #${order.number} من ${restaurant?.name ?? "المطعم"}\nالحالة: ${orderStatusLabel[order.status]}${
-      link ? `\nتابع طلبك من هنا: ${link}` : ""
-    }\n— واصل للتوصيل`;
+      otp && !closed ? `\n🔐 رمز التسليم: ${otp} (أعطه للسائق عند الاستلام فقط)` : ""
+    }${link ? `\nتابع طلبك من هنا: ${link}` : ""}\n— ${company.name}`;
 
   const receipt = () =>
     [
@@ -58,8 +76,9 @@ export default function OrderDetails() {
       .filter(Boolean)
       .join("\n");
 
-  const sendToCustomer = () => {
-    const message = statusMessage();
+  const sendToCustomer = async () => {
+    const otp = isManager && !closed ? (code ?? (await getDeliveryCode(order.id))) : null;
+    const message = statusMessage(otp);
     if (customer?.phone) Linking.openURL(whatsappUrl(customer.phone, message)).catch(() => Share.share({ message }));
     else Share.share({ message });
   };
@@ -76,7 +95,7 @@ export default function OrderDetails() {
         options={{
           title: `طلب #${order.number}`,
           headerRight: () =>
-            !closed ? (
+            !closed && isManager ? (
               <Pressable onPress={() => router.push({ pathname: "/order/edit", params: { id: order.id } })} style={{ paddingHorizontal: 12 }}>
                 <Ionicons name="create-outline" size={22} color="#fff" />
               </Pressable>
@@ -109,9 +128,90 @@ export default function OrderDetails() {
           </Muted>
         )}
         {!closed && <Muted>مضى {formatDuration(minutesSince(order.createdAt))} على الطلب</Muted>}
+        {risk && (
+          <Muted style={{ marginTop: 4, color: risk.level === "ok" ? colors.success : risk.level === "medium" ? colors.warning : colors.danger }}>
+            ⏱️ الوصول المتوقع خلال ~{risk.remaining} د (الإجمالي {risk.expectedTotal} د من {company.slaMinutes}) · {risk.reason}
+          </Muted>
+        )}
+        {order.status === "assigned" && !order.acceptedAt && <Muted style={{ marginTop: 4, color: colors.purple }}>بانتظار قبول السائق للطلب</Muted>}
+        {order.status === "cancelled" && order.cancelReason ? <Muted style={{ marginTop: 4, color: colors.danger }}>سبب الإلغاء: {order.cancelReason}</Muted> : null}
       </Card>
 
-      {action && <Button label={action.label} icon="arrow-back-circle-outline" onPress={() => setOrderStatus(order.id, action.to)} style={{ marginBottom: 12 }} />}
+      {order.status === "assigned" && (
+        <Button label="تم الاستلام من المطعم" icon="bag-check-outline" onPress={() => driverPickup(order.id)} style={{ marginBottom: 12 }} />
+      )}
+      {order.status === "picked" && (
+        <Button
+          label="تسليم الطلب (مع الإثبات)"
+          icon="checkmark-done-circle-outline"
+          onPress={() => router.push({ pathname: "/driver/deliver", params: { id: order.id } })}
+          style={{ marginBottom: 12, backgroundColor: colors.success, borderColor: colors.success }}
+        />
+      )}
+
+      {isManager && !closed && (
+        <Card>
+          <Row>
+            <View style={{ flex: 1 }}>
+              <Text style={s.bold}>🔐 رمز التسليم</Text>
+              <Muted>يعطيه العميل للسائق عند الاستلام{company.requireOtp ? " (إلزامي)" : ""}</Muted>
+            </View>
+            {code ? (
+              <Text style={{ fontSize: 26, fontWeight: "800", letterSpacing: 6, color: colors.primary }}>{code}</Text>
+            ) : (
+              <Button label="إظهار" variant="outline" onPress={async () => setCode((await getDeliveryCode(order.id)) ?? "----")} style={{ paddingVertical: 8 }} />
+            )}
+          </Row>
+        </Card>
+      )}
+
+      {proof && (
+        <Card style={{ borderColor: colors.success }}>
+          <Title>📋 إثبات التسليم</Title>
+          <Text style={s.text}>
+            {proof.otpVerified ? "✅ رمز العميل صحيح" : "⚠️ بدون رمز العميل"} · {formatDate(proof.createdAt)}
+          </Text>
+          {proof.lat != null && proof.lng != null && (
+            <Pressable onPress={() => Linking.openURL(`https://www.google.com/maps?q=${proof.lat},${proof.lng}`)}>
+              <Text style={{ color: colors.primary, marginTop: 4, textAlign: "left" }}>
+                📍 موقع التسليم {proof.lat.toFixed(5)}, {proof.lng.toFixed(5)}
+              </Text>
+            </Pressable>
+          )}
+          {proof.photoUrl ? <Image source={{ uri: proof.photoUrl }} style={{ width: "100%", height: 220, borderRadius: 12, marginTop: 10 }} resizeMode="cover" /> : null}
+          {proof.signatureSvg ? (
+            <View style={{ marginTop: 10 }}>
+              <Muted>توقيع العميل</Muted>
+              <SignatureView svg={proof.signatureSvg} />
+            </View>
+          ) : null}
+        </Card>
+      )}
+
+      {(rating || orderComplaints.length > 0) && (
+        <Card>
+          {rating && (
+            <>
+              <Title>⭐ تقييم العميل</Title>
+              <Row>
+                <Text style={s.text}>السائق</Text>
+                <Stars value={rating.driverStars} size={18} />
+              </Row>
+              <Row style={{ marginTop: 4 }}>
+                <Text style={s.text}>الخدمة</Text>
+                <Stars value={rating.serviceStars} size={18} />
+              </Row>
+              {rating.comment ? <Muted style={{ marginTop: 6 }}>"{rating.comment}"</Muted> : null}
+            </>
+          )}
+          {orderComplaints.map((c) => (
+            <Pressable key={c.id} onPress={() => router.push("/complaints")} style={{ marginTop: rating ? 10 : 0 }}>
+              <Text style={[s.bold, { color: colors.danger }]}>📣 شكوى ({complaintCategory[c.category] ?? c.category})</Text>
+              <Muted>{c.message}</Muted>
+            </Pressable>
+          ))}
+        </Card>
+      )}
 
       <Card>
         <Title>تفاصيل الطلب</Title>
@@ -168,7 +268,7 @@ export default function OrderDetails() {
         ) : (
           <Muted>ما تم تعيين سائق.</Muted>
         )}
-        {!closed && (
+        {!closed && isManager && (
           <>
             {!driver && best && (
               <Button
@@ -194,7 +294,9 @@ export default function OrderDetails() {
                   <Muted>
                     {r.km != null ? `${formatKm(r.km)} · ~${etaMinutes(r.km)} د للمطعم` : "الموقع غير معروف"}
                     {r.activeCount ? ` · معه ${r.activeCount} طلب` : ""}
+                    {r.rating != null ? ` · ${r.rating.toFixed(1)}★` : ""}
                   </Muted>
+                  {r.reasons.length > 0 && <Muted style={{ color: colors.success }}>{r.reasons.join(" · ")}</Muted>}
                 </View>
                 <Badge label={driverStatusLabel[r.driver.status]} color={driverStatusColor[r.driver.status]} />
               </Pressable>
@@ -211,28 +313,58 @@ export default function OrderDetails() {
         )}
       </Card>
 
+      {timeline.length > 0 && (
+        <Card>
+          <Title>🕒 سجل الطلب</Title>
+          {timeline.map((e) => (
+            <Row key={e.id} style={{ justifyContent: "flex-start", alignItems: "flex-start", marginBottom: 6 }}>
+              <Text style={[s.muted, { width: 52 }]}>{formatTime(e.createdAt)}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={s.text}>
+                  {eventLabel[e.type] ?? e.type}
+                  {e.driverId ? ` — ${drivers.find((d) => d.id === e.driverId)?.name ?? ""}` : ""}
+                </Text>
+                {e.note ? <Muted>{e.note}</Muted> : null}
+              </View>
+            </Row>
+          ))}
+        </Card>
+      )}
+
       <Button label="إرسال حالة الطلب للعميل" variant="outline" icon="logo-whatsapp" onPress={sendToCustomer} style={{ marginBottom: 10 }} />
       <Row style={{ marginBottom: 10 }}>
         <Button label="نسخ رابط التتبع" variant="outline" icon="link-outline" onPress={copyLink} style={{ flex: 1 }} />
         <Button label="مشاركة الفاتورة" variant="outline" icon="document-text-outline" onPress={() => Share.share({ message: receipt() })} style={{ flex: 1 }} />
       </Row>
-      <Button
+      {isManager && <Button
         label="إعادة نفس الطلب"
         variant="outline"
         icon="repeat-outline"
         onPress={() => router.push({ pathname: "/order/new", params: { from: order.id } })}
         style={{ marginBottom: 12 }}
-      />
+      />}
 
-      {!closed && (
+      {!closed && isManager && (
         <Button
           label="إلغاء الطلب"
           variant="danger"
           icon="close-circle-outline"
-          onPress={() => confirm("إلغاء الطلب", `تبي تلغي طلب #${order.number}؟`, () => setOrderStatus(order.id, "cancelled"), "إلغاء الطلب")}
+          onPress={() => setCancelling(true)}
         />
       )}
-      {order.status === "cancelled" && (
+      <ReasonModal
+        visible={cancelling}
+        title={`إلغاء طلب #${order.number}`}
+        reasons={cancelReasons}
+        confirmLabel="إلغاء الطلب"
+        danger
+        onClose={() => setCancelling(false)}
+        onSubmit={(reason) => {
+          setCancelling(false);
+          cancelOrder(order.id, reason);
+        }}
+      />
+      {order.status === "cancelled" && isManager && (
         <Button label="إرجاع الطلب (إلغاء الإلغاء)" variant="ghost" icon="arrow-undo-outline" onPress={() => setOrderStatus(order.id, order.driverId ? "assigned" : "new")} />
       )}
     </ScrollView>

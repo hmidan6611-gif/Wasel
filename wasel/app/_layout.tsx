@@ -1,13 +1,15 @@
 import { Stack, useGlobalSearchParams, usePathname } from "expo-router";
-import { View } from "react-native";
-import { TrackOrder } from "../src/components/TrackOrder";
 import { StatusBar } from "expo-status-bar";
-import { I18nManager, Platform } from "react-native";
+import { useState } from "react";
+import { I18nManager, Platform, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "../src/auth";
-import { LoginScreen, PendingScreen } from "../src/components/LoginScreen";
-import { Loading } from "../src/components/ui";
+import { InactiveScreen, LoginScreen, OnboardingScreen, PendingScreen } from "../src/components/LoginScreen";
+import { PlatformPanel } from "../src/components/PlatformPanel";
+import { TrackOrder } from "../src/components/TrackOrder";
+import { Button, Loading } from "../src/components/ui";
 import { DataProvider } from "../src/store";
+import { supabase } from "../src/supabase";
 import { colors } from "../src/theme";
 
 // تفعيل اتجاه اليمين لليسار (قد يحتاج إعادة تشغيل التطبيق أول مرة)
@@ -20,12 +22,20 @@ if (Platform.OS === "web" && typeof document !== "undefined") {
   document.documentElement.lang = "ar";
 }
 
+const header = {
+  headerStyle: { backgroundColor: colors.primary },
+  headerTintColor: "#fff",
+  headerTitleStyle: { fontWeight: "700" as const },
+  contentStyle: { backgroundColor: colors.bg },
+};
+
 function Gate() {
   const pathname = usePathname();
   const { track } = useGlobalSearchParams<{ track?: string }>();
-  const { loading, session, approved, refreshApproval, signOut } = useAuth();
+  const { loading, session, staff, company, isPlatformAdmin, refresh, signOut } = useAuth();
+  const [showPlatform, setShowPlatform] = useState(false);
 
-  // رابط العميل: https://موقعك/?track=الرمز — يشتغل على أي استضافة
+  // رابط العميل: https://موقعك/?track=الرمز — يفتح بدون تسجيل دخول
   if (typeof track === "string" && track) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -33,46 +43,62 @@ function Gate() {
       </View>
     );
   }
-
-  // صفحة تتبع العميل مفتوحة للجميع بدون تسجيل دخول
-  if (pathname?.startsWith("/track/")) {
-    return (
-      <Stack
-        screenOptions={{
-          headerStyle: { backgroundColor: colors.primary },
-          headerTintColor: "#fff",
-          headerTitleStyle: { fontWeight: "700" },
-          contentStyle: { backgroundColor: colors.bg },
-        }}
-      />
-    );
-  }
+  if (pathname?.startsWith("/track/")) return <Stack screenOptions={header} />;
 
   if (loading) return <Loading />;
   if (!session) return <LoginScreen />;
-  if (approved === null) return <Loading />;
-  if (!approved) return <PendingScreen email={session.user.email} onRefresh={refreshApproval} onSignOut={signOut} />;
+  if (!staff) return <Loading />;
+
+  // مدير منصة واصل: لوحة المنصة (يقدر يفتحها من الإعدادات أو قبل ما ينضم لشركة)
+  if (isPlatformAdmin && showPlatform) return <PlatformPanel onClose={() => setShowPlatform(false)} />;
+  if (!staff.companyId)
+    return (
+      <OnboardingScreen
+        onDone={refresh}
+        onSignOut={signOut}
+        email={staff.email}
+        footer={
+          isPlatformAdmin ? (
+            <Button label="🛡️ لوحة إدارة منصة واصل" variant="outline" onPress={() => setShowPlatform(true)} style={{ marginTop: 12 }} />
+          ) : undefined
+        }
+      />
+    );
+  if (!staff.approved)
+    return (
+      <PendingScreen
+        staff={staff}
+        companyName={company?.name}
+        onRefresh={refresh}
+        onSignOut={signOut}
+        onCancel={async () => {
+          await supabase.rpc("leave_pending_company");
+          refresh();
+        }}
+      />
+    );
+  if (!company) return <Loading />;
+  if (!company.active) return <InactiveScreen onSignOut={signOut} />;
 
   return (
-    <DataProvider key={session.user.id}>
-      <Stack
-        screenOptions={{
-          headerStyle: { backgroundColor: colors.primary },
-          headerTintColor: "#fff",
-          headerTitleStyle: { fontWeight: "700" },
-          contentStyle: { backgroundColor: colors.bg },
-        }}
-      >
+    <DataProvider key={session.user.id + company.id}>
+      <Stack screenOptions={header}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="order/new" options={{ title: "طلب جديد", presentation: "modal" }} />
         <Stack.Screen name="order/[id]" options={{ title: "تفاصيل الطلب" }} />
         <Stack.Screen name="order/edit" options={{ title: "تعديل الطلب", presentation: "modal" }} />
-        <Stack.Screen name="partner/[id]" options={{ title: "التفاصيل" }} />
         <Stack.Screen name="driver/new" options={{ title: "إضافة سائق", presentation: "modal" }} />
         <Stack.Screen name="driver/[id]" options={{ title: "السائق" }} />
         <Stack.Screen name="driver/tracking" options={{ title: "وضع السائق" }} />
+        <Stack.Screen name="driver/deliver" options={{ title: "تأكيد التسليم", presentation: "modal" }} />
         <Stack.Screen name="partner/new" options={{ title: "إضافة", presentation: "modal" }} />
+        <Stack.Screen name="partner/[id]" options={{ title: "التفاصيل" }} />
         <Stack.Screen name="settings" options={{ title: "الإعدادات" }} />
+        <Stack.Screen name="company" options={{ title: "إعدادات الشركة" }} />
+        <Stack.Screen name="complaints" options={{ title: "الشكاوى" }} />
+        <Stack.Screen name="ops" options={{ title: "غرفة العمليات" }} />
+        <Stack.Screen name="assistant" options={{ title: "المساعد الذكي" }} />
+        <Stack.Screen name="platform" options={{ title: "منصة واصل" }} />
         <Stack.Screen name="track/[token]" options={{ title: "تتبع الطلب" }} />
       </Stack>
     </DataProvider>

@@ -6,7 +6,7 @@ const bundleId = "com.wasel.delivery";
 const config: ExpoConfig = {
   name: "واصل — إدارة التوصيل",
   slug: "wasel-delivery",
-  version: "2.0.0",
+  version: "3.0.0",
   orientation: "portrait",
   icon: "./assets/images/icon.png",
   scheme: "wasel",
@@ -25,6 +25,8 @@ const config: ExpoConfig = {
     trackBaseUrl: process.env.EXPO_PUBLIC_TRACK_BASE_URL ?? "",
     // هل فيه مفتاح Google Maps؟ بدونه الخريطة تقفّل التطبيق على أندرويد، فنعرض بديل
     hasMapsKey: !!process.env.GOOGLE_MAPS_API_KEY,
+    // إشعارات السيرفر والتطبيق مقفول تحتاج مشروع EAS (اختياري)
+    ...(process.env.EAS_PROJECT_ID ? { eas: { projectId: process.env.EAS_PROJECT_ID } } : {}),
   },
   ios: {
     supportsTablet: true,
@@ -39,7 +41,7 @@ const config: ExpoConfig = {
       foregroundImage: "./assets/images/icon.png",
       backgroundColor: "#0E7490",
     },
-    permissions: ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"],
+    permissions: ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "CAMERA"],
     config: {
       // ضع مفتاح Google Maps في متغير البيئة GOOGLE_MAPS_API_KEY (مطلوب للخريطة على أندرويد)
       googleMaps: { apiKey: process.env.GOOGLE_MAPS_API_KEY ?? "" },
@@ -52,6 +54,13 @@ const config: ExpoConfig = {
   },
   plugins: [
     "expo-router",
+    [
+      "expo-image-picker",
+      {
+        cameraPermission: "يستخدم واصل الكاميرا لتصوير الطلب عند التسليم كإثبات.",
+        photosPermission: "يستخدم واصل الصور لإرفاق صورة إثبات التسليم.",
+      },
+    ],
     "expo-notifications",
     [
       "expo-location",

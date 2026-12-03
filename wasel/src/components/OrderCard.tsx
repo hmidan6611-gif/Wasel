@@ -9,17 +9,18 @@ import { formatDuration, isLate, minutesSince } from "../utils";
 import { Badge, Card, Row, s } from "./ui";
 
 export const OrderCard = memo(function OrderCard({ order }: { order: Order }) {
-  const { customers, restaurants, drivers } = useStore();
+  const { customers, restaurants, drivers, company } = useStore();
   const customer = customers.find((c) => c.id === order.customerId);
   const restaurant = restaurants.find((r) => r.id === order.restaurantId);
   const driver = drivers.find((d) => d.id === order.driverId);
-  const late = isLate(order);
+  const late = isLate(order, company.slaMinutes);
 
   return (
     <Card onPress={() => router.push(`/order/${order.id}`)} style={late ? { borderColor: colors.danger, borderWidth: 1.5 } : undefined}>
       <Row>
         <Text style={s.bold}>طلب #{order.number}</Text>
         <Row>
+          {order.status === "assigned" && !order.acceptedAt && <Badge label="بانتظار قبول السائق" color={colors.purple} />}
           {late && <Badge label={`متأخر ${formatDuration(minutesSince(order.createdAt))}`} color={colors.danger} />}
           <Badge label={orderStatusLabel[order.status]} color={orderStatusColor[order.status]} />
         </Row>

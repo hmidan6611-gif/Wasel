@@ -1,5 +1,5 @@
 import Constants from "expo-constants";
-import type { Driver, Order, Restaurant } from "./types";
+import type { Driver, Order, Rating, Restaurant } from "./types";
 
 // ===== المسافات =====
 const R = 6371; // نصف قطر الأرض بالكيلومتر
@@ -24,21 +24,100 @@ export function etaMinutes(km: number) {
 // موقع السائق يعتبر قديم إذا مر عليه أكثر من 30 دقيقة
 export const STALE_LOCATION_MS = 30 * 60000;
 
-export type RankedDriver = { driver: Driver; km: number | null; activeCount: number; score: number };
+export type RankedDriver = {
+  driver: Driver;
+  km: number | null;
+  activeCount: number;
+  score: number;
+  avgMinutes: number | null; // متوسط مدة التوصيل لهذا السائق
+  rating: number | null; // متوسط تقييم العملاء
+  reasons: string[]; // ليش النظام اختاره
+};
+
+/** هل المركبة سيارة؟ (أسرع للمسافات البعيدة، الدراجة أسرع بالزحمة القريبة) */
+export const isCar = (vehicle: string) => /سيار|car|كار|فان|van/i.test(vehicle);
+
+/** متوسط مدة التوصيل (من الإنشاء للتسليم) لكل سائق في آخر 30 يوم */
+export function driverSpeed(orders: Order[]) {
+  const since = Date.now() - 30 * 86400000;
+  const acc = new Map<string, { sum: number; n: number }>();
+  for (const o of orders) {
+    if (o.status !== "delivered" || !o.driverId || !o.deliveredAt || o.createdAt < since) continue;
+    const m = (o.deliveredAt - o.createdAt) / 60000;
+    if (m <= 0 || m > 240) continue;
+    const a = acc.get(o.driverId) ?? { sum: 0, n: 0 };
+    a.sum += m;
+    a.n++;
+    acc.set(o.driverId, a);
+  }
+  const out = new Map<string, number>();
+  acc.forEach((v, k) => out.set(k, v.sum / v.n));
+  return out;
+}
+
+export function driverRatings(ratings: Rating[]) {
+  const acc = new Map<string, { sum: number; n: number }>();
+  for (const r of ratings) {
+    if (!r.driverId) continue;
+    const a = acc.get(r.driverId) ?? { sum: 0, n: 0 };
+    a.sum += r.driverStars;
+    a.n++;
+    acc.set(r.driverId, a);
+  }
+  const out = new Map<string, number>();
+  acc.forEach((v, k) => out.set(k, v.sum / v.n));
+  return out;
+}
 
 /**
- * ترتيب السائقين للتعيين: المتاح أولاً، بعدها الأقل طلبات نشطة، بعدها الأقرب للمطعم.
+ * اختيار السائق الأنسب: يوازن بين المسافة للمطعم، ضغط العمل، نوع المركبة،
+ * سرعة الإنجاز التاريخية، وتقييم العملاء. الأقل نقاط = الأفضل.
  * السائق غير المتصل ما يدخل القائمة.
  */
-export function rankDrivers(drivers: Driver[], orders: Order[], restaurant?: Restaurant, excludeId?: string): RankedDriver[] {
+export function rankDrivers(
+  drivers: Driver[],
+  orders: Order[],
+  restaurant?: Restaurant,
+  excludeId?: string,
+  ratings: Rating[] = [],
+  destination?: { lat: number; lng: number }
+): RankedDriver[] {
+  const speed = driverSpeed(orders);
+  const stars = driverRatings(ratings);
+  const speeds = [...speed.values()];
+  const avgAll = speeds.length ? speeds.reduce((a, b) => a + b, 0) / speeds.length : null;
+  const tripKm = restaurant && destination ? distanceKm(restaurant.lat, restaurant.lng, destination.lat, destination.lng) : null;
   return drivers
     .filter((d) => d.status !== "offline" && d.id !== excludeId)
     .map((d) => {
       const activeCount = orders.filter((o) => o.driverId === d.id && (o.status === "assigned" || o.status === "picked")).length;
       const fresh = Date.now() - d.lastSeen < STALE_LOCATION_MS;
       const km = restaurant && fresh ? distanceKm(d.lat, d.lng, restaurant.lat, restaurant.lng) : null;
-      const score = (d.status === "available" ? 0 : 1000) + activeCount * 100 + (km ?? 50);
-      return { driver: d, km, activeCount, score };
+      const avgMinutes = speed.get(d.id) ?? null;
+      const rating = stars.get(d.id) ?? null;
+      const reasons: string[] = [];
+      let score = (d.status === "available" ? 0 : 1000) + activeCount * 100;
+      score += (km ?? 25) * 6; // كل كيلو = 6 نقاط
+      if (km != null && km < 2) reasons.push("قريب من المطعم");
+      if (activeCount === 0) reasons.push("ما عنده طلبات");
+      // المركبة: السيارة أفضل للمشاوير الطويلة، الدراجة للقريبة
+      const far = (km ?? 0) + (tripKm ?? 0) > 8;
+      if (far && isCar(d.vehicle)) {
+        score -= 15;
+        reasons.push("سيارة للمسافة الطويلة");
+      } else if (!far && !isCar(d.vehicle)) {
+        score -= 8;
+        reasons.push("دراجة للمشوار القريب");
+      }
+      if (avgMinutes != null && avgAll != null) {
+        score += (avgMinutes - avgAll) * 1.5;
+        if (avgMinutes < avgAll * 0.9) reasons.push("أسرع من المتوسط");
+      }
+      if (rating != null) {
+        score -= (rating - 3.5) * 10;
+        if (rating >= 4.5) reasons.push("تقييمه عالي");
+      }
+      return { driver: d, km, activeCount, score, avgMinutes, rating, reasons };
     })
     .sort((a, b) => a.score - b.score);
 }
@@ -99,8 +178,8 @@ export function minutesSince(ts: number) {
   return Math.floor((Date.now() - ts) / 60000);
 }
 
-export function isLate(o: Order) {
-  return (o.status === "new" || o.status === "assigned" || o.status === "picked") && minutesSince(o.createdAt) >= LATE_AFTER_MIN;
+export function isLate(o: Order, sla = LATE_AFTER_MIN) {
+  return (o.status === "new" || o.status === "assigned" || o.status === "picked") && minutesSince(o.createdAt) >= sla;
 }
 
 export function formatDuration(mins: number) {

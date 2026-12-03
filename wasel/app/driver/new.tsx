@@ -4,23 +4,27 @@ import { ScrollView, View } from "react-native";
 import { Button, Field, s, Segmented, Title } from "../../src/components/ui";
 import { notify } from "../../src/confirm";
 import { useStore } from "../../src/store";
+import { parseAmount } from "../../src/utils";
 
 const vehicles = ["دراجة نارية", "سيارة", "دراجة هوائية"];
 
 // إضافة أو تعديل سائق. id موجود = تعديل
 export default function DriverForm() {
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { drivers, addDriver, editDriver } = useStore();
+  const { drivers, company, addDriver, editDriver } = useStore();
   const existing = drivers.find((d) => d.id === id);
   const [name, setName] = useState(existing?.name ?? "");
   const [phone, setPhone] = useState(existing?.phone ?? "");
   const [vehicle, setVehicle] = useState(existing?.vehicle || vehicles[0]);
+  const [pct, setPct] = useState(existing?.commissionPct != null ? String(existing.commissionPct) : "");
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
     if (!name.trim() || !phone.trim()) return notify("ناقص", "اكتب اسم السائق ورقم هاتفه.");
+    const n = pct.trim() ? parseAmount(pct) : undefined;
+    if (n != null && n > 100) return notify("النسبة", "النسبة من 0 إلى 100.");
     setSaving(true);
-    const data = { name: name.trim(), phone: phone.trim(), vehicle };
+    const data = { name: name.trim(), phone: phone.trim(), vehicle, commissionPct: n };
     const ok = existing ? await editDriver(existing.id, data) : (await addDriver(data), true);
     setSaving(false);
     if (ok) router.back();
@@ -37,7 +41,9 @@ export default function DriverForm() {
         value={vehicle}
         onChange={setVehicle}
       />
-      <View style={{ height: 24 }} />
+      <View style={{ height: 16 }} />
+      <Field label={`نسبة السائق من رسوم التوصيل % (فاضي = نسبة الشركة ${company.driverSharePct}%)`} value={pct} onChangeText={setPct} keyboardType="decimal-pad" />
+      <View style={{ height: 8 }} />
       <Button label={saving ? "جاري الحفظ..." : "حفظ السائق"} icon="checkmark" onPress={save} disabled={saving} />
     </ScrollView>
   );
