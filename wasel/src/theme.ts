@@ -1,3 +1,4 @@
+import { labels, t } from "./i18n";
 import type { DriverStatus, OrderStatus } from "./types";
 
 export const colors = {
@@ -16,13 +17,13 @@ export const colors = {
   purple: "#7C3AED",
 };
 
-export const orderStatusLabel: Record<OrderStatus, string> = {
-  new: "جديد",
-  assigned: "تم التعيين",
-  picked: "قيد التوصيل",
-  delivered: "تم التسليم",
-  cancelled: "ملغي",
-};
+export const orderStatusLabel: Record<OrderStatus, string> = labels({
+  new: "st_new",
+  assigned: "st_assigned",
+  picked: "st_picked",
+  delivered: "st_delivered",
+  cancelled: "st_cancelled",
+});
 
 export const orderStatusColor: Record<OrderStatus, string> = {
   new: colors.info,
@@ -32,11 +33,11 @@ export const orderStatusColor: Record<OrderStatus, string> = {
   cancelled: colors.danger,
 };
 
-export const driverStatusLabel: Record<DriverStatus, string> = {
-  available: "متاح",
-  busy: "مشغول",
-  offline: "غير متصل",
-};
+export const driverStatusLabel: Record<DriverStatus, string> = labels({
+  available: "ds_available",
+  busy: "ds_busy",
+  offline: "ds_offline",
+});
 
 export const driverStatusColor: Record<DriverStatus, string> = {
   available: colors.success,
@@ -45,7 +46,7 @@ export const driverStatusColor: Record<DriverStatus, string> = {
 };
 
 export function formatMoney(v: number) {
-  return `${v.toFixed(3)} د.ك`;
+  return `${v.toFixed(3)} ${t("money_unit")}`;
 }
 
 export function formatTime(ts: number) {
@@ -62,11 +63,11 @@ export function formatDate(ts: number) {
 
 export function timeAgo(ts: number) {
   const mins = Math.round((Date.now() - ts) / 60000);
-  if (mins < 1) return "الآن";
-  if (mins < 60) return `قبل ${mins} د`;
+  if (mins < 1) return t("now");
+  if (mins < 60) return t("ago", { x: `${mins} ${t("min_short")}` });
   const hrs = Math.round(mins / 60);
-  if (hrs < 24) return `قبل ${hrs} س`;
-  return `قبل ${Math.round(hrs / 24)} يوم`;
+  if (hrs < 24) return t("ago", { x: `${hrs} ${t("hour_short")}` });
+  return t("ago", { x: `${Math.round(hrs / 24)} ${t("day_unit")}` });
 }
 
 export function startOfDay(ts = Date.now()) {

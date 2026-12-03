@@ -1,3 +1,4 @@
+import { labels } from "./i18n";
 import type { Session } from "@supabase/supabase-js";
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { supabase } from "./supabase";
@@ -138,9 +139,9 @@ export function usePermissions() {
   };
 }
 
-export const roleLabel: Record<Role, string> = {
-  owner: "المالك",
-  admin: "مدير",
-  dispatcher: "موظف عمليات",
-  driver: "سائق",
-};
+export const roleLabel: Record<Role, string> = labels({
+  owner: "role_owner",
+  admin: "role_admin",
+  dispatcher: "role_dispatcher",
+  driver: "role_driver",
+});

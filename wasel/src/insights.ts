@@ -1,3 +1,4 @@
+import { labels, t } from "./i18n";
 // ذكاء التشغيل: توقع التأخير، مؤشر صحة الشركة، كشف الأداء غير الطبيعي،
 // الأرباح والعمولات، وأفضل مسار للسائق. كل الحسابات محلية وسريعة.
 import type { AppData, Company, Customer, Driver, Order, Restaurant } from "./types";
@@ -248,8 +249,8 @@ export function bestRoute(driver: Driver, data: Pick<AppData, "orders" | "restau
     const r = data.restaurants.find((x) => x.id === o.restaurantId);
     const dest = destinationOf(o, data.customers);
     const cust = data.customers.find((c) => c.id === o.customerId);
-    if (o.status === "assigned" && r) pending.push({ kind: "pickup", order: o, lat: r.lat, lng: r.lng, label: `استلام #${o.number} من ${r.name}` });
-    if (dest) pending.push({ kind: "dropoff", order: o, lat: dest.lat, lng: dest.lng, label: `تسليم #${o.number} لـ ${cust?.name ?? "العميل"}` });
+    if (o.status === "assigned" && r) pending.push({ kind: "pickup", order: o, lat: r.lat, lng: r.lng, label: t("stop_pickup", { n: o.number, x: r.name }) });
+    if (dest) pending.push({ kind: "dropoff", order: o, lat: dest.lat, lng: dest.lng, label: t("stop_dropoff", { n: o.number, x: cust?.name ?? t("customer") }) });
   }
   const stops: Stop[] = [];
   let cur = { lat: driver.lat, lng: driver.lng };
@@ -395,22 +396,22 @@ export const complaintCategory: Record<string, string> = {
   other: "أخرى",
 };
 
-export const violationType: Record<string, string> = {
-  late: "تأخير",
-  rejected: "رفض طلب",
-  complaint: "شكوى",
-  low_rating: "تقييم منخفض",
-  manual: "يدوية",
-};
+export const violationType: Record<string, string> = labels({
+  late: "vt_late",
+  rejected: "vt_rejected",
+  complaint: "vt_complaint",
+  low_rating: "vt_low_rating",
+  manual: "vt_manual",
+});
 
-export const eventLabel: Record<string, string> = {
-  created: "تم إنشاء الطلب",
-  assigned: "تم تعيين السائق",
-  accepted: "السائق قبل الطلب",
-  rejected: "السائق رفض الطلب",
-  unassigned: "تم إلغاء تعيين السائق",
-  picked: "السائق استلم الطلب",
-  delivered: "تم التسليم",
-  cancelled: "تم الإلغاء",
-  reopened: "أعيد فتح الطلب",
-};
+export const eventLabel: Record<string, string> = labels({
+  created: "ev_created",
+  assigned: "ev_assigned",
+  accepted: "ev_accepted",
+  rejected: "ev_rejected",
+  unassigned: "ev_unassigned",
+  picked: "ev_picked",
+  delivered: "ev_delivered",
+  cancelled: "ev_cancelled",
+  reopened: "ev_reopened",
+});

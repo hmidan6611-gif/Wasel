@@ -4,6 +4,7 @@ import { useState } from "react";
 import { I18nManager, Platform, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "../src/auth";
+import { LangProvider, t } from "../src/i18n";
 import { InactiveScreen, LoginScreen, OnboardingScreen, PendingScreen } from "../src/components/LoginScreen";
 import { PlatformPanel } from "../src/components/PlatformPanel";
 import { TrackOrder } from "../src/components/TrackOrder";
@@ -85,15 +86,15 @@ function Gate() {
       <Stack screenOptions={header}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="order/new" options={{ title: "طلب جديد", presentation: "modal" }} />
-        <Stack.Screen name="order/[id]" options={{ title: "تفاصيل الطلب" }} />
+        <Stack.Screen name="order/[id]" options={{ title: t("title_order_details") }} />
         <Stack.Screen name="order/edit" options={{ title: "تعديل الطلب", presentation: "modal" }} />
         <Stack.Screen name="driver/new" options={{ title: "إضافة سائق", presentation: "modal" }} />
         <Stack.Screen name="driver/[id]" options={{ title: "السائق" }} />
         <Stack.Screen name="driver/tracking" options={{ title: "وضع السائق" }} />
-        <Stack.Screen name="driver/deliver" options={{ title: "تأكيد التسليم", presentation: "modal" }} />
+        <Stack.Screen name="driver/deliver" options={{ title: t("title_deliver"), presentation: "modal" }} />
         <Stack.Screen name="partner/new" options={{ title: "إضافة", presentation: "modal" }} />
         <Stack.Screen name="partner/[id]" options={{ title: "التفاصيل" }} />
-        <Stack.Screen name="settings" options={{ title: "الإعدادات" }} />
+        <Stack.Screen name="settings" options={{ title: t("title_settings") }} />
         <Stack.Screen name="company" options={{ title: "إعدادات الشركة" }} />
         <Stack.Screen name="complaints" options={{ title: "الشكاوى" }} />
         <Stack.Screen name="ops" options={{ title: "غرفة العمليات" }} />
@@ -111,9 +112,11 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style="light" />
-      <AuthProvider>
-        <Gate />
-      </AuthProvider>
+      <LangProvider>
+        <AuthProvider>
+          <Gate />
+        </AuthProvider>
+      </LangProvider>
     </SafeAreaProvider>
   );
 }

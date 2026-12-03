@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { useRef, useState } from "react";
 import { PanResponder, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
@@ -59,13 +60,13 @@ export function SignaturePad({ onChange }: { onChange: (svg: string | null) => v
         </Svg>
         {!paths.length && !current.current && (
           <Text style={{ position: "absolute", alignSelf: "center", top: H / 2 - 10, color: colors.muted }} pointerEvents="none">
-            خل العميل يوقّع هنا ✍️
+            {t("sign_here")}
           </Text>
         )}
       </View>
       {paths.length > 0 && (
         <Button
-          label="مسح التوقيع"
+          label={t("clear_sign")}
           variant="ghost"
           icon="trash-outline"
           onPress={() => {

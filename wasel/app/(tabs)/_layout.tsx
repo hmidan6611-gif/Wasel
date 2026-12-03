@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Link, Tabs } from "expo-router";
 import { Pressable, View } from "react-native";
 import { usePermissions } from "../../src/auth";
+import { t } from "../../src/i18n";
 import { colors } from "../../src/theme";
 
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -48,8 +49,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="drivers" options={tab("السائقين", "bicycle-outline", m)} />
       <Tabs.Screen name="partners" options={{ ...tab("العملاء", "people-outline", m), headerTitle: "العملاء والمطاعم" }} />
       <Tabs.Screen name="reports" options={tab("التقارير", "bar-chart-outline", m)} />
-      <Tabs.Screen name="my" options={{ ...tab("مهامي", "navigate-outline", !m), headerTitle: "مهامي" }} />
-      <Tabs.Screen name="record" options={{ ...tab("سجلي وأرباحي", "wallet-outline", !m), headerTitle: "سجلي وأرباحي" }} />
+      <Tabs.Screen name="my" options={{ ...tab(t("tab_my"), "navigate-outline", !m), headerTitle: t("tab_my") }} />
+      <Tabs.Screen name="record" options={{ ...tab(t("tab_record"), "wallet-outline", !m), headerTitle: t("tab_record") }} />
     </Tabs>
   );
 }

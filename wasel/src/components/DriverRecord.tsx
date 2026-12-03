@@ -4,6 +4,7 @@ import { usePermissions } from "../auth";
 import { useCash } from "../cash";
 import { CashSummary, SettleModal, SettlementRow } from "./CashParts";
 import { confirm } from "../confirm";
+import { t } from "../i18n";
 import { violationType } from "../insights";
 import { useStore } from "../store";
 import { colors, formatDate, formatMoney, startOfDay } from "../theme";
@@ -57,21 +58,21 @@ export function DriverRecord({ driverId }: { driverId: string }) {
   }, [orders, ratings, violations, driverId, period, d, company]);
 
   if (!d) return null;
-  const periodLabel = period === "1" ? "اليوم" : `آخر ${period} أيام`;
+  const periodLabel = period === "1" ? t("period_today") : t("period_last", { n: period });
 
   const statement = [
-    `📋 كشف أرباح ${d.name} — ${periodLabel}`,
-    `التوصيلات: ${st.delivered.length}`,
-    `رسوم التوصيل: ${formatMoney(st.fees)}`,
-    `نسبة السائق: ${st.pct}%`,
-    `أرباح السائق: ${formatMoney(st.earning)}`,
-    `حصة الشركة: ${formatMoney(st.companyShare)}`,
-    `النقد المحصّل من العملاء: ${formatMoney(st.cash)}`,
-    `المطلوب تسليمه للشركة من كاش الفترة: ${formatMoney(st.cash - st.kept)}`,
-    `الكاش اللي معه الحين (كل الفترات): ${formatMoney(Math.max(0, cash.byDriver.get(driverId)?.due ?? 0))}`,
-    st.points ? `نقاط المخالفات: ${st.points}` : "",
+    t("statement_header", { name: d.name, p: periodLabel }),
+    t("stmt_deliveries", { n: st.delivered.length }),
+    `${t("fees")}: ${formatMoney(st.fees)}`,
+    `${t("driver_pct")}: ${st.pct}%`,
+    `${t("driver_earning")}: ${formatMoney(st.earning)}`,
+    `${t("company_share")}: ${formatMoney(st.companyShare)}`,
+    `${t("cash_collected")}: ${formatMoney(st.cash)}`,
+    `${t("to_hand_period")}: ${formatMoney(st.cash - st.kept)}`,
+    t("stmt_cash_now", { x: formatMoney(Math.max(0, cash.byDriver.get(driverId)?.due ?? 0)) }),
+    st.points ? `${t("violation_points")}: ${st.points}` : "",
     "",
-    ...st.delivered.map((o) => `#${o.number} — رسوم ${formatMoney(o.deliveryFee)} — ${formatDate(o.deliveredAt ?? o.updatedAt)}`),
+    ...st.delivered.map((o) => t("stmt_fee_line", { n: o.number, x: formatMoney(o.deliveryFee), d: formatDate(o.deliveredAt ?? o.updatedAt) })),
   ]
     .filter((x) => x !== "")
     .join("\n");
@@ -80,27 +81,27 @@ export function DriverRecord({ driverId }: { driverId: string }) {
     <View>
       <Segmented
         options={[
-          { value: "1", label: "اليوم" },
-          { value: "7", label: "7 أيام" },
-          { value: "30", label: "30 يوم" },
+          { value: "1", label: t("period_today") },
+          { value: "7", label: t("period_7") },
+          { value: "30", label: t("period_30") },
         ]}
         value={period}
         onChange={setPeriod}
       />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10, marginBottom: 6 }}>
-        <Mini label="توصيلات" value={String(st.delivered.length)} />
-        <Mini label="متوسط الوقت" value={st.avg ? formatDuration(st.avg) : "-"} />
-        <Mini label="بالوقت" value={st.onTimePct != null ? `${st.onTimePct}%` : "-"} />
-        <Mini label="التقييم" value={st.avgStars != null ? `${st.avgStars.toFixed(1)}★` : "-"} />
+        <Mini label={t("mini_deliveries")} value={String(st.delivered.length)} />
+        <Mini label={t("mini_avg")} value={st.avg ? formatDuration(st.avg) : "-"} />
+        <Mini label={t("mini_ontime")} value={st.onTimePct != null ? `${st.onTimePct}%` : "-"} />
+        <Mini label={t("mini_rating")} value={st.avgStars != null ? `${st.avgStars.toFixed(1)}★` : "-"} />
       </View>
 
       <Segmented
         options={[
-          { value: "money", label: "💰 الأرباح" },
-          { value: "cash", label: "💵 الكاش" },
-          { value: "ratings", label: `⭐ التقييمات (${st.ratings.length})` },
-          { value: "violations", label: `⚠️ المخالفات (${st.violations.length})` },
-          { value: "orders", label: "📦 الطلبات" },
+          { value: "money", label: t("tab_money") },
+          { value: "cash", label: t("tab_cash") },
+          { value: "ratings", label: t("tab_ratings", { n: st.ratings.length }) },
+          { value: "violations", label: t("tab_violations", { n: st.violations.length }) },
+          { value: "orders", label: t("tab_orders") },
         ]}
         value={tab}
         onChange={setTab}
@@ -109,26 +110,26 @@ export function DriverRecord({ driverId }: { driverId: string }) {
 
       {tab === "money" && (
         <Card style={{ borderColor: colors.success }}>
-          <Title>كشف الأرباح والعمولات — {periodLabel}</Title>
-          <Line label="رسوم التوصيل" value={formatMoney(st.fees)} />
-          <Line label={`نسبة السائق`} value={`${st.pct}%`} />
-          <Line label="أرباح السائق" value={formatMoney(st.earning)} strong color={colors.success} />
-          <Line label="حصة الشركة من الرسوم" value={formatMoney(st.companyShare)} />
+          <Title>{t("statement_title", { p: periodLabel })}</Title>
+          <Line label={t("fees")} value={formatMoney(st.fees)} />
+          <Line label={t("driver_pct")} value={`${st.pct}%`} />
+          <Line label={t("driver_earning")} value={formatMoney(st.earning)} strong color={colors.success} />
+          <Line label={t("company_share")} value={formatMoney(st.companyShare)} />
           <Divider />
-          <Line label="الكاش المحصّل من العملاء" value={formatMoney(st.cash)} />
-          {st.kept > 0 && <Line label="نصيبه المخصوم من الكاش" value={formatMoney(st.kept)} />}
-          <Line label="المطلوب تسليمه من كاش الفترة" value={formatMoney(st.cash - st.kept)} strong />
-          <Muted style={{ marginTop: 6 }}>الرصيد الفعلي وعمليات الاستلام في تبويب «الكاش».</Muted>
-          {st.points > 0 && <Line label="نقاط المخالفات" value={String(st.points)} color={colors.danger} />}
-          <Button label="مشاركة الكشف" variant="outline" icon="share-outline" onPress={() => Share.share({ message: statement })} style={{ marginTop: 10 }} />
+          <Line label={t("cash_collected")} value={formatMoney(st.cash)} />
+          {st.kept > 0 && <Line label={t("kept_share")} value={formatMoney(st.kept)} />}
+          <Line label={t("to_hand_period")} value={formatMoney(st.cash - st.kept)} strong />
+          <Muted style={{ marginTop: 6 }}>{t("cash_tab_hint")}</Muted>
+          {st.points > 0 && <Line label={t("violation_points")} value={String(st.points)} color={colors.danger} />}
+          <Button label={t("share_statement")} variant="outline" icon="share-outline" onPress={() => Share.share({ message: statement })} style={{ marginTop: 10 }} />
         </Card>
       )}
 
       {tab === "cash" && (
         <>
           <CashSummary balance={cash.byDriver.get(driverId)} limit={company.cashLimit} onSettle={isManager ? () => setSettling(true) : undefined} />
-          <Title>سجل التسليم للمكتب</Title>
-          {cash.settlements.length === 0 && <Muted>ما فيه عمليات تسليم للحين.</Muted>}
+          <Title>{t("handover_log")}</Title>
+          {cash.settlements.length === 0 && <Muted>{t("no_handovers")}</Muted>}
           {cash.settlements.map((x) => (
             <SettlementRow
               key={x.id}
@@ -148,7 +149,7 @@ export function DriverRecord({ driverId }: { driverId: string }) {
 
       {tab === "ratings" &&
         (st.ratings.length === 0 ? (
-          <Muted>ما فيه تقييمات للحين.</Muted>
+          <Muted>{t("no_ratings")}</Muted>
         ) : (
           [...st.ratings]
             .sort((a, b) => b.createdAt - a.createdAt)
@@ -196,7 +197,7 @@ export function DriverRecord({ driverId }: { driverId: string }) {
               />
             </Card>
           )}
-          {st.violations.length === 0 && <Muted>ما فيه مخالفات 👌</Muted>}
+          {st.violations.length === 0 && <Muted>{t("no_violations")}</Muted>}
           {st.violations.map((v) => {
             const o = orders.find((x) => x.id === v.orderId);
             return (
@@ -207,10 +208,10 @@ export function DriverRecord({ driverId }: { driverId: string }) {
                 </Row>
                 <Text style={[s.text, { marginTop: 6 }]}>
                   {v.note || "-"}
-                  {o ? ` · طلب #${o.number}` : ""}
+                  {o ? t("order_ref", { n: o.number }) : ""}
                 </Text>
                 <Row style={{ marginTop: 4 }}>
-                  <Muted>{v.points} نقطة</Muted>
+                  <Muted>{t("points_n", { n: v.points })}</Muted>
                   {isManager && (
                     <Button label="حذف" variant="ghost" onPress={() => confirm("حذف المخالفة", "متأكد؟", () => removeViolation(v.id), "حذف")} />
                   )}
@@ -223,7 +224,7 @@ export function DriverRecord({ driverId }: { driverId: string }) {
 
       {tab === "orders" &&
         (st.delivered.length === 0 ? (
-          <Muted>ما فيه طلبات مسلّمة {periodLabel}.</Muted>
+          <Muted>{t("no_delivered", { p: periodLabel })}</Muted>
         ) : (
           [...st.delivered]
             .sort((a, b) => (b.deliveredAt ?? 0) - (a.deliveredAt ?? 0))

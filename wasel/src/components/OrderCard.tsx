@@ -2,6 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { memo } from "react";
 import { Text, View } from "react-native";
+import { t } from "../i18n";
 import { useStore } from "../store";
 import { colors, formatMoney, orderStatusColor, orderStatusLabel, timeAgo } from "../theme";
 import type { Order } from "../types";
@@ -18,21 +19,21 @@ export const OrderCard = memo(function OrderCard({ order }: { order: Order }) {
   return (
     <Card onPress={() => router.push(`/order/${order.id}`)} style={late ? { borderColor: colors.danger, borderWidth: 1.5 } : undefined}>
       <Row>
-        <Text style={s.bold}>طلب #{order.number}</Text>
+        <Text style={s.bold}>{t("order_n", { n: order.number })}</Text>
         <Row>
-          {order.status === "assigned" && !order.acceptedAt && <Badge label="بانتظار قبول السائق" color={colors.purple} />}
-          {late && <Badge label={`متأخر ${formatDuration(minutesSince(order.createdAt))}`} color={colors.danger} />}
+          {order.status === "assigned" && !order.acceptedAt && <Badge label={t("waiting_accept")} color={colors.purple} />}
+          {late && <Badge label={t("late_x", { x: formatDuration(minutesSince(order.createdAt)) })} color={colors.danger} />}
           <Badge label={orderStatusLabel[order.status]} color={orderStatusColor[order.status]} />
         </Row>
       </Row>
       <View style={{ marginTop: 8, gap: 4 }}>
-        <Line icon="restaurant-outline" text={restaurant?.name ?? "مطعم محذوف"} />
-        <Line icon="person-outline" text={customer ? `${customer.name} · ${order.address}` : order.address || "عميل محذوف"} />
-        <Line icon="bicycle-outline" text={driver ? driver.name : "بدون سائق"} muted={!driver} />
+        <Line icon="restaurant-outline" text={restaurant?.name ?? t("deleted_restaurant")} />
+        <Line icon="person-outline" text={customer ? `${customer.name} · ${order.address}` : order.address || t("deleted_customer")} />
+        <Line icon="bicycle-outline" text={driver ? driver.name : t("no_driver")} muted={!driver} />
       </View>
       <Row style={{ marginTop: 10 }}>
         <Text style={[s.bold, { color: colors.primary }]}>
-          {formatMoney(order.amount + order.deliveryFee)} <Text style={[s.muted, { fontWeight: "600" }]}>{order.paymentMethod === "cash" ? "💵 كاش" : "💳 مدفوع"}</Text>
+          {formatMoney(order.amount + order.deliveryFee)} <Text style={[s.muted, { fontWeight: "600" }]}>{order.paymentMethod === "cash" ? t("cash_short") : t("paid_short")}</Text>
         </Text>
         <Text style={s.muted}>{timeAgo(order.createdAt)}</Text>
       </Row>

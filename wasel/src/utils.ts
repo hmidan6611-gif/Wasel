@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import Constants from "expo-constants";
 import type { Driver, Order, Rating, Restaurant } from "./types";
 
@@ -13,7 +14,7 @@ export function distanceKm(aLat: number, aLng: number, bLat: number, bLng: numbe
 }
 
 export function formatKm(km: number) {
-  return km < 1 ? `${Math.round(km * 1000)} م` : `${km.toFixed(1)} كم`;
+  return km < 1 ? `${Math.round(km * 1000)} ${t("meter")}` : `${km.toFixed(1)} ${t("km")}`;
 }
 
 // تقدير وقت الوصول بالدقائق (متوسط 30 كم/س داخل المدينة + دقيقتين)
@@ -183,10 +184,12 @@ export function isLate(o: Order, sla = LATE_AFTER_MIN) {
 }
 
 export function formatDuration(mins: number) {
-  if (mins < 60) return `${mins} د`;
+  const mn = t("min_short");
+  const hr = t("hour_short");
+  if (mins < 60) return `${mins} ${mn}`;
   const h = Math.floor(mins / 60);
   const m = mins % 60;
-  return m ? `${h} س ${m} د` : `${h} س`;
+  return m ? `${h} ${hr} ${m} ${mn}` : `${h} ${hr}`;
 }
 
 // ===== CSV =====

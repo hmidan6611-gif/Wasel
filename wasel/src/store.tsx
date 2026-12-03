@@ -5,6 +5,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { Platform } from "react-native";
 import { toCompany, useAuth } from "./auth";
 import { notify } from "./confirm";
+import { t } from "./i18n";
 import { registerPushToken, showNotification } from "./notifications";
 import { makeSeed } from "./seed";
 import { supabase } from "./supabase";
@@ -206,19 +207,19 @@ export const isActive = (o: Order) => o.status === "assigned" || o.status === "p
 const errorText = (m: string) =>
   billingErrorText(m) ??
   (m.includes("wrong code")
-    ? "رمز التسليم غير صحيح. اطلبه من العميل."
+    ? t("err_wrong_code")
     : m.includes("photo required")
-      ? "لازم تصوير الطلب عند التسليم."
+      ? t("err_photo_required")
       : m.includes("not your order")
-        ? "هذا الطلب مو لك."
+        ? t("err_not_your_order")
         : m.includes("bad amount")
-          ? "المبلغ غير صحيح."
-        : m.includes("not waiting") || m.includes("not active") || m.includes("not assigned")
-          ? "حالة الطلب تغيّرت. حدّث الصفحة."
-          : m);
+          ? t("err_bad_amount")
+          : m.includes("not waiting") || m.includes("not active") || m.includes("not assigned")
+            ? t("err_state_changed")
+            : m);
 
 const fail = (error: { message: string } | null) => {
-  if (error) notify("ما نجح", errorText(error.message));
+  if (error) notify(t("failed"), errorText(error.message));
   return !!error;
 };
 
@@ -356,7 +357,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         const before = dataRef.current.orders.find((x) => x.id === incoming.id);
         const me = myDriverRef.current;
         if (me && incoming.driverId === me && before?.driverId !== me && incoming.status === "assigned") {
-          local(`طلب جديد لك #${incoming.number} 🛵`, incoming.address || "افتح التطبيق للتفاصيل", incoming.id);
+          local(t("notif_new_order", { n: incoming.number }), incoming.address || t("notif_open_app"), incoming.id);
         }
         upsertLocal("orders", incoming);
       })
@@ -531,7 +532,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         const { error } = await supabase.storage.from("proofs").upload(photoPath, body, { contentType: "image/jpeg", upsert: true });
         if (error) throw error;
       } catch (e) {
-        notify("الصورة", `ما قدرنا نرفع الصورة: ${(e as Error).message}`);
+        notify(t("photo"), t("photo_upload_fail", { x: (e as Error).message }));
         return false;
       }
     }

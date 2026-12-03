@@ -4,6 +4,8 @@ import { Linking, ScrollView, Text, View } from "react-native";
 import { roleLabel, useAuth, usePermissions } from "../src/auth";
 import { Badge, Button, Card, Field, Muted, Row, s, Segmented, Title } from "../src/components/ui";
 import { confirm, notify } from "../src/confirm";
+import { LanguagePicker } from "../src/components/LanguagePicker";
+import { t } from "../src/i18n";
 import { clearCache, useStore } from "../src/store";
 import { supabase } from "../src/supabase";
 import { colors } from "../src/theme";
@@ -64,7 +66,7 @@ export default function Settings() {
       <Card>
         <Row>
           <Title style={{ marginBottom: 0 }}>{company.name}</Title>
-          <Badge label={online ? "متصل" : "غير متصل"} color={online ? colors.success : colors.danger} />
+          <Badge label={online ? t("online") : t("offline")} color={online ? colors.success : colors.danger} />
         </Row>
         <Muted style={{ marginTop: 4 }}>
           {me?.name || session?.user.email} · {roleLabel[me?.role ?? "dispatcher"]}
@@ -75,12 +77,19 @@ export default function Settings() {
           </Text>
         )}
         <Row style={{ marginTop: 12 }}>
-          <Button label="تحديث" variant="outline" icon="refresh" onPress={reload} style={{ flex: 1 }} />
+          <Button label={t("refresh")} variant="outline" icon="refresh" onPress={reload} style={{ flex: 1 }} />
           {isDriver && company.supportPhone ? (
-            <Button label="اتصل بالشركة" variant="outline" icon="call-outline" onPress={() => Linking.openURL(`tel:${company.supportPhone}`)} style={{ flex: 1 }} />
+            <Button label={t("call_company")} variant="outline" icon="call-outline" onPress={() => Linking.openURL(`tel:${company.supportPhone}`)} style={{ flex: 1 }} />
           ) : null}
         </Row>
       </Card>
+
+      {isDriver && (
+        <Card>
+          <Title>{t("language")}</Title>
+          <LanguagePicker />
+        </Card>
+      )}
 
       {isAdmin && <Button label="الاشتراك والفواتير" icon="card-outline" variant="outline" onPress={() => router.push("/billing")} style={{ marginBottom: 12 }} />}
       {isAdmin && <Button label="إعدادات الشركة والصلاحيات والعمولات" icon="business-outline" onPress={() => router.push("/company")} style={{ marginBottom: 12 }} />}
@@ -187,18 +196,18 @@ export default function Settings() {
       )}
 
       <Button
-        label="تسجيل خروج"
+        label={t("logout")}
         variant="danger"
         icon="log-out-outline"
         onPress={() =>
-          confirm("تسجيل خروج", "تبي تطلع من حسابك؟", async () => {
+          confirm(t("logout"), t("logout_q"), async () => {
             await clearCache();
             await signOut();
-          }, "خروج")
+          }, t("logout_yes"))
         }
       />
 
-      <Muted style={{ marginTop: 24 }}>{session?.user.email} · واصل — منصة إدارة التوصيل 3.0.0</Muted>
+      <Muted style={{ marginTop: 24 }}>{session?.user.email} · واصل — {t("app_tagline")} 3.1.0</Muted>
     </ScrollView>
   );
 }

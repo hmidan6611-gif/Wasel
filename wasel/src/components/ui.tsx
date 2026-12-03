@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { t } from "../i18n";
 import React from "react";
 import {
   ActivityIndicator,
@@ -245,7 +246,7 @@ export function OfflineBanner({ online, onRetry }: { online: boolean; onRetry: (
   return (
     <Pressable onPress={onRetry} style={s.offline}>
       <Ionicons name="cloud-offline-outline" size={18} color="#fff" />
-      <Text style={{ color: "#fff", fontWeight: "700", flex: 1 }}>غير متصل — تشوف آخر نسخة محفوظة. اضغط للمحاولة.</Text>
+      <Text style={{ color: "#fff", fontWeight: "700", flex: 1 }}>{t("offline_banner")}</Text>
     </Pressable>
   );
 }
@@ -349,7 +350,8 @@ export function ReasonModal({
   visible,
   title,
   reasons,
-  confirmLabel = "تأكيد",
+  reasonLabels,
+  confirmLabel = t("confirm"),
   danger,
   onSubmit,
   onClose,
@@ -357,6 +359,8 @@ export function ReasonModal({
   visible: boolean;
   title: string;
   reasons: string[];
+  /** نص العرض لكل سبب (لو مختلف عن القيمة اللي تنحفظ) */
+  reasonLabels?: string[];
   confirmLabel?: string;
   danger?: boolean;
   onSubmit: (reason: string) => void;
@@ -377,15 +381,15 @@ export function ReasonModal({
         <Pressable style={[s.card, { width: "92%", maxWidth: 460, padding: 18 }]} onPress={() => {}}>
           <Text style={s.title}>{title}</Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
-            {reasons.map((r) => (
+            {reasons.map((r, i) => (
               <Pressable key={r} onPress={() => setPicked(picked === r ? "" : r)} style={[s.chip, picked === r && s.chipActive]}>
-                <Text style={[s.chipText, picked === r && { color: "#fff" }]}>{r}</Text>
+                <Text style={[s.chipText, picked === r && { color: "#fff" }]}>{reasonLabels?.[i] ?? r}</Text>
               </Pressable>
             ))}
           </View>
-          <TextInput placeholder="تفاصيل (اختياري)" placeholderTextColor="#94A3B8" value={text} onChangeText={setText} style={[s.input, { marginBottom: 12 }]} />
+          <TextInput placeholder={t("details_optional")} placeholderTextColor="#94A3B8" value={text} onChangeText={setText} style={[s.input, { marginBottom: 12 }]} />
           <View style={s.row}>
-            <Button label="رجوع" variant="ghost" onPress={onClose} style={{ flex: 1 }} />
+            <Button label={t("back")} variant="ghost" onPress={onClose} style={{ flex: 1 }} />
             <Button label={confirmLabel} variant={danger ? "danger" : "primary"} onPress={() => onSubmit(reason)} style={{ flex: 1 }} />
           </View>
         </Pressable>

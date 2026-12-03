@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Modal, Pressable, Text, View } from "react-native";
+import { t } from "../i18n";
 import { colors, formatDate, formatMoney } from "../theme";
 import type { CashBalance, CashSettlement } from "../types";
 import { formatDuration, minutesSince, parseAmount } from "../utils";
@@ -66,31 +67,31 @@ export function CashSummary({ balance, limit, onSettle }: { balance?: CashBalanc
   return (
     <Card style={{ borderColor: color, borderWidth: 1.5 }}>
       <Row>
-        <Text style={s.bold}>💵 الكاش اللي مع السائق</Text>
-        {over && <Badge label="تجاوز الحد" color={colors.danger} />}
+        <Text style={s.bold}>{t("cs_title")}</Text>
+        {over && <Badge label={t("over_limit")} color={colors.danger} />}
       </Row>
       <Text style={{ fontSize: 28, fontWeight: "800", color, marginVertical: 6, textAlign: "left" }}>{formatMoney(Math.max(0, due))}</Text>
-      {due < -0.0005 && <Muted>للسائق رصيد {formatMoney(-due)} (سلّم أكثر من المطلوب)</Muted>}
+      {due < -0.0005 && <Muted>{t("driver_credit", { x: formatMoney(-due) })}</Muted>}
       {balance && (
         <>
           <Row style={{ marginTop: 4 }}>
-            <Text style={s.muted}>محصّل من العملاء</Text>
+            <Text style={s.muted}>{t("collected_from_customers")}</Text>
             <Text style={s.text}>{formatMoney(balance.collected)}</Text>
           </Row>
           {balance.kept > 0 && (
             <Row style={{ marginTop: 4 }}>
-              <Text style={s.muted}>نصيبه المخصوم من الكاش</Text>
+              <Text style={s.muted}>{t("kept_share")}</Text>
               <Text style={s.text}>- {formatMoney(balance.kept)}</Text>
             </Row>
           )}
           <Row style={{ marginTop: 4 }}>
-            <Text style={s.muted}>سلّمه للمكتب</Text>
+            <Text style={s.muted}>{t("handed_to_office")}</Text>
             <Text style={s.text}>- {formatMoney(balance.settled)}</Text>
           </Row>
           <Muted style={{ marginTop: 6 }}>
-            {balance.sinceLast} طلب كاش من آخر تسليم
-            {balance.oldestUnsettledAt ? ` · أقدمها من ${formatDuration(minutesSince(balance.oldestUnsettledAt))}` : ""}
-            {limit > 0 ? ` · الحد ${formatMoney(limit)}` : ""}
+            {t("since_last", { n: balance.sinceLast })}
+            {balance.oldestUnsettledAt ? t("oldest_x", { x: formatDuration(minutesSince(balance.oldestUnsettledAt)) }) : ""}
+            {limit > 0 ? t("limit_x", { x: formatMoney(limit) }) : ""}
           </Muted>
         </>
       )}

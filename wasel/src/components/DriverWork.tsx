@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Linking, Text, View } from "react-native";
 import { useCash } from "../cash";
 import { notify } from "../confirm";
+import { t } from "../i18n";
 import { bestRoute } from "../insights";
 import { setupNotifications } from "../notifications";
 import { useStore } from "../store";
@@ -13,7 +14,9 @@ import { formatDuration, formatKm, minutesSince } from "../utils";
 import { OrderCard } from "./OrderCard";
 import { Badge, Button, Card, Muted, ReasonModal, Row, s, Segmented, Title } from "./ui";
 
+// السبب ينحفظ بالعربي (للإدارة) ويظهر للسائق بلغته
 const rejectReasons = ["بعيد عني", "عندي طلبات كثيرة", "مشكلة بالمركبة", "انتهى دوامي", "ظرف طارئ"];
+const rejectKeys = ["rr_far", "rr_busy", "rr_vehicle", "rr_shift", "rr_emergency"] as const;
 
 /** شاشة عمل السائق: قبول/رفض، أفضل مسار، تحديث الحالة بضغطة، مشاركة الموقع */
 export function DriverWork({ driverId }: { driverId: string }) {
@@ -39,7 +42,7 @@ export function DriverWork({ driverId }: { driverId: string }) {
     if (!driver) return;
     setupNotifications();
     const { status } = await Location.requestForegroundPermissionsAsync();
-    if (status !== "granted") return notify("الموقع", "لازم تسمح للتطبيق باستخدام الموقع عشان يشتغل التتبع.");
+    if (status !== "granted") return notify(t("loc_title"), t("loc_need_permission"));
     try {
       const first = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       updateDriverLocation(driver.id, first.coords.latitude, first.coords.longitude);
@@ -48,11 +51,11 @@ export function DriverWork({ driverId }: { driverId: string }) {
       );
       setSharing(true);
     } catch {
-      notify("الموقع", "ما قدرنا نحدد موقعك. شغّل GPS وحاول مرة ثانية.");
+      notify(t("loc_title"), t("loc_fail"));
     }
   };
 
-  if (!driver) return <Muted>حسابك غير مربوط بسائق. اطلب من المدير يربطه من الإعدادات.</Muted>;
+  if (!driver) return <Muted>{t("dw_not_linked")}</Muted>;
 
   const mine = orders.filter((o) => o.driverId === driver.id && (o.status === "assigned" || o.status === "picked"));
   const needsAnswer = (o: Order) => o.status === "assigned" && !o.acceptedAt && company.requireDriverAccept;
@@ -75,10 +78,10 @@ export function DriverWork({ driverId }: { driverId: string }) {
     <View>
       <Card style={{ alignItems: "center", paddingVertical: 20 }}>
         <Text style={{ fontSize: 42 }}>{sharing ? "📡" : "📍"}</Text>
-        <Text style={[s.bold, { marginTop: 6 }]}>{sharing ? "موقعك يُشارَك الآن" : "مشاركة الموقع متوقفة"}</Text>
-        <Muted style={{ marginTop: 2 }}>آخر تحديث {timeAgo(driver.lastSeen)}</Muted>
+        <Text style={[s.bold, { marginTop: 6 }]}>{sharing ? t("sharing_on") : t("sharing_off")}</Text>
+        <Muted style={{ marginTop: 2 }}>{t("last_update", { x: timeAgo(driver.lastSeen) })}</Muted>
         <Button
-          label={sharing ? "إيقاف المشاركة" : "ابدأ الدوام وشارك موقعي"}
+          label={sharing ? t("stop_sharing") : t("start_shift")}
           variant={sharing ? "danger" : "primary"}
           icon={sharing ? "stop-circle-outline" : "navigate"}
           onPress={sharing ? stop : start}
@@ -98,11 +101,11 @@ export function DriverWork({ driverId }: { driverId: string }) {
 
       <Row style={{ marginBottom: 12 }}>
         <Card style={{ flex: 1, marginBottom: 0 }}>
-          <Muted>توصيلات اليوم</Muted>
+          <Muted>{t("deliveries_today")}</Muted>
           <Text style={[s.bold, { fontSize: 20 }]}>{doneToday.length}</Text>
         </Card>
         <Card style={{ flex: 1, marginBottom: 0 }}>
-          <Muted>أرباحك اليوم</Muted>
+          <Muted>{t("earnings_today")}</Muted>
           <Text style={[s.bold, { fontSize: 20, color: colors.success }]}>{formatMoney((feesToday * share) / 100)}</Text>
         </Card>
       </Row>
@@ -116,44 +119,44 @@ export function DriverWork({ driverId }: { driverId: string }) {
           <Card style={{ borderColor: over ? colors.danger : colors.success, backgroundColor: over ? "#FEF2F2" : "#F0FDF4" }}>
             <Row>
               <View>
-                <Muted>💵 الكاش اللي معك للمكتب</Muted>
+                <Muted>{t("cash_with_you")}</Muted>
                 <Text style={[s.bold, { fontSize: 22, color: over ? colors.danger : colors.success }]}>{formatMoney(Math.max(0, due))}</Text>
               </View>
               {toCollect > 0 && (
                 <View>
-                  <Muted>تحصّله من طلباتك الحالية</Muted>
+                  <Muted>{t("cash_to_collect_now")}</Muted>
                   <Text style={[s.bold, { fontSize: 18 }]}>{formatMoney(toCollect)}</Text>
                 </View>
               )}
             </Row>
-            {over && <Text style={[s.text, { color: colors.danger, marginTop: 6 }]}>تجاوزت حد الكاش ({formatMoney(company.cashLimit)}). سلّم الكاش للمكتب بأقرب وقت.</Text>}
+            {over && <Text style={[s.text, { color: colors.danger, marginTop: 6 }]}>{t("cash_over_limit", { x: formatMoney(company.cashLimit) })}</Text>}
           </Card>
         );
       })()}
 
-      {offers.length > 0 && <Title>🔔 طلبات بانتظار ردك ({offers.length})</Title>}
+      {offers.length > 0 && <Title>{t("offers_title", { n: offers.length })}</Title>}
       {offers.map((o) => {
         const r = restaurants.find((x) => x.id === o.restaurantId);
         return (
           <Card key={o.id} style={{ borderColor: colors.purple, borderWidth: 2 }}>
             <Row>
-              <Text style={s.bold}>طلب #{o.number}</Text>
-              <Badge label={`قبل ${formatDuration(minutesSince(o.assignedAt ?? o.createdAt))}`} color={colors.purple} />
+              <Text style={s.bold}>{t("order_n", { n: o.number })}</Text>
+              <Badge label={t("ago", { x: formatDuration(minutesSince(o.assignedAt ?? o.createdAt)) })} color={colors.purple} />
             </Row>
-            <Muted style={{ marginTop: 4 }}>من: {r?.name ?? "-"} — {r?.address ?? ""}</Muted>
-            <Muted>إلى: {o.address}</Muted>
+            <Muted style={{ marginTop: 4 }}>{t("from_x", { x: `${r?.name ?? "-"} — ${r?.address ?? ""}` })}</Muted>
+            <Muted>{t("to_x", { x: o.address })}</Muted>
             <Muted>
-              رسوم التوصيل: {formatMoney(o.deliveryFee)} · {o.paymentMethod === "cash" ? `💵 تحصّل ${formatMoney(o.amount + o.deliveryFee)}` : "💳 مدفوع"}
+              {t("fee_x", { x: formatMoney(o.deliveryFee) })} · {o.paymentMethod === "cash" ? t("collect_x", { x: formatMoney(o.amount + o.deliveryFee) }) : t("paid_short")}
             </Muted>
             <Row style={{ marginTop: 10 }}>
               <Button
-                label={busy === o.id + "a" ? "..." : "قبول"}
+                label={busy === o.id + "a" ? "..." : t("accept")}
                 icon="checkmark-circle-outline"
                 onPress={() => act(o.id + "a", () => driverRespond(o.id, true))}
                 style={{ flex: 1 }}
                 disabled={!!busy}
               />
-              <Button label="رفض" icon="close-circle-outline" variant="danger" onPress={() => setRejecting(o)} style={{ flex: 1 }} disabled={!!busy} />
+              <Button label={t("reject")} icon="close-circle-outline" variant="danger" onPress={() => setRejecting(o)} style={{ flex: 1 }} disabled={!!busy} />
             </Row>
           </Card>
         );
@@ -161,18 +164,18 @@ export function DriverWork({ driverId }: { driverId: string }) {
 
       {route.stops.length > 1 && (
         <Card style={{ backgroundColor: colors.primaryLight, borderColor: colors.primaryLight }}>
-          <Title>🧭 أفضل مسار ({formatKm(route.totalKm)} · ~{route.minutes} د)</Title>
+          <Title>{t("best_route", { km: formatKm(route.totalKm), min: formatDuration(route.minutes) })}</Title>
           {route.stops.map((st, i) => (
             <Text key={i} style={[s.text, { marginBottom: 4 }]}>
               {i + 1}. {st.kind === "pickup" ? "🏪" : "🏠"} {st.label} <Text style={s.muted}>({formatKm(st.km)})</Text>
             </Text>
           ))}
-          <Button label="افتح المسار في الخرائط" icon="map-outline" onPress={() => Linking.openURL(route.mapsUrl)} style={{ marginTop: 8 }} />
+          <Button label={t("open_route")} icon="map-outline" onPress={() => Linking.openURL(route.mapsUrl)} style={{ marginTop: 8 }} />
         </Card>
       )}
 
-      <Title>طلباتي ({working.length})</Title>
-      {working.length === 0 && <Muted style={{ marginBottom: 12 }}>ما عندك طلبات حالياً.</Muted>}
+      <Title>{t("my_orders", { n: working.length })}</Title>
+      {working.length === 0 && <Muted style={{ marginBottom: 12 }}>{t("no_orders")}</Muted>}
       {working.map((o) => {
         const r = restaurants.find((x) => x.id === o.restaurantId);
         const c = customers.find((x) => x.id === o.customerId);
@@ -187,7 +190,7 @@ export function DriverWork({ driverId }: { driverId: string }) {
             <OrderCard order={o} />
             <Row style={{ marginTop: -4, marginBottom: 8 }}>
               <Button
-                label={o.status === "assigned" ? "الطريق للمطعم" : "الطريق للعميل"}
+                label={o.status === "assigned" ? t("route_restaurant") : t("route_customer")}
                 icon="navigate-outline"
                 variant="outline"
                 onPress={() => Linking.openURL(navUrl)}
@@ -195,7 +198,7 @@ export function DriverWork({ driverId }: { driverId: string }) {
               />
               {callPhone ? (
                 <Button
-                  label={o.status === "assigned" ? "اتصل بالمطعم" : "اتصل بالعميل"}
+                  label={o.status === "assigned" ? t("call_restaurant") : t("call_customer")}
                   icon="call-outline"
                   variant="outline"
                   onPress={() => Linking.openURL(`tel:${callPhone}`)}
@@ -205,7 +208,7 @@ export function DriverWork({ driverId }: { driverId: string }) {
             </Row>
             {o.status === "assigned" ? (
               <Button
-                label={busy === o.id ? "..." : "استلمت الطلب من المطعم"}
+                label={busy === o.id ? "..." : t("picked_btn")}
                 icon="bag-check-outline"
                 onPress={() => act(o.id, () => driverPickup(o.id))}
                 disabled={!!busy}
@@ -213,7 +216,7 @@ export function DriverWork({ driverId }: { driverId: string }) {
               />
             ) : (
               <Button
-                label="تسليم الطلب للعميل"
+                label={t("deliver_btn")}
                 icon="checkmark-done-circle-outline"
                 onPress={() => router.push({ pathname: "/driver/deliver", params: { id: o.id } })}
                 style={{ marginBottom: 16, backgroundColor: colors.success, borderColor: colors.success }}
@@ -224,15 +227,16 @@ export function DriverWork({ driverId }: { driverId: string }) {
       })}
 
       {company.supportPhone ? (
-        <Button label="اتصل بغرفة العمليات" icon="headset-outline" variant="ghost" onPress={() => Linking.openURL(`tel:${company.supportPhone}`)} />
+        <Button label={t("call_ops")} icon="headset-outline" variant="ghost" onPress={() => Linking.openURL(`tel:${company.supportPhone}`)} />
       ) : null}
-      <Muted style={{ marginTop: 6 }}>مشاركة الموقع تشتغل والتطبيق مفتوح. المدير والعميل يشوفون موقعك مباشرة أثناء التوصيل.</Muted>
+      <Muted style={{ marginTop: 6 }}>{t("sharing_note")}</Muted>
 
       <ReasonModal
         visible={!!rejecting}
-        title={`رفض طلب #${rejecting?.number ?? ""}`}
+        title={t("reject_title", { n: rejecting?.number ?? "" })}
         reasons={rejectReasons}
-        confirmLabel="رفض الطلب"
+        reasonLabels={rejectKeys.map((k) => t(k))}
+        confirmLabel={t("reject_order")}
         danger
         onClose={() => setRejecting(null)}
         onSubmit={async (reason) => {

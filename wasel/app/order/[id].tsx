@@ -9,6 +9,7 @@ import { complaintCategory, eventLabel, predictDelay } from "../../src/insights"
 import type { DeliveryProof } from "../../src/types";
 import { Badge, Button, Card, Divider, Empty, IconButton, Muted, ReasonModal, Row, s, Stars, Title } from "../../src/components/ui";
 import { confirm, notify } from "../../src/confirm";
+import { inArabic, t } from "../../src/i18n";
 import { useStore } from "../../src/store";
 import { colors, driverStatusColor, driverStatusLabel, formatDate, formatMoney, formatTime, orderStatusColor, orderStatusLabel } from "../../src/theme";
 import type { OrderStatus } from "../../src/types";
@@ -41,7 +42,7 @@ export default function OrderDetails() {
     [drivers, orders, restaurant, order, ratings]
   );
 
-  if (!order) return <Empty text="الطلب غير موجود" />;
+  if (!order) return <Empty text={t("order_not_found")} />;
 
   const customer = customers.find((c) => c.id === order.customerId);
   const driver = drivers.find((d) => d.id === order.driverId);
@@ -56,12 +57,12 @@ export default function OrderDetails() {
   const best = ranked[0];
 
   const statusMessage = (otp?: string | null) =>
-    `مرحباً ${customer?.name ?? ""} 👋\nطلبك رقم #${order.number} من ${restaurant?.name ?? "المطعم"}\nالحالة: ${orderStatusLabel[order.status]}${
+    inArabic(() => `مرحباً ${customer?.name ?? ""} 👋\nطلبك رقم #${order.number} من ${restaurant?.name ?? "المطعم"}\nالحالة: ${orderStatusLabel[order.status]}${
       otp && !closed ? `\n🔐 رمز التسليم: ${otp} (أعطه للسائق عند الاستلام فقط)` : ""
-    }${link ? `\nتابع طلبك من هنا: ${link}` : ""}\n— ${company.name}`;
+    }${link ? `\nتابع طلبك من هنا: ${link}` : ""}\n— ${company.name}`);
 
   const receipt = () =>
-    [
+    inArabic(() => [
       `🧾 طلب #${order.number}`,
       `المطعم: ${restaurant?.name ?? "-"}`,
       `العميل: ${customer?.name ?? "-"} ${customer?.phone ?? ""}`,
@@ -74,7 +75,7 @@ export default function OrderDetails() {
       driver ? `السائق: ${driver.name}` : "",
     ]
       .filter(Boolean)
-      .join("\n");
+      .join("\n"));
 
   const sendToCustomer = async () => {
     const otp = isManager && !closed ? (code ?? (await getDeliveryCode(order.id))) : null;
@@ -93,7 +94,7 @@ export default function OrderDetails() {
     <ScrollView style={s.screen} contentContainerStyle={s.content}>
       <Stack.Screen
         options={{
-          title: `طلب #${order.number}`,
+          title: t("order_n", { n: order.number }),
           headerRight: () =>
             !closed && isManager ? (
               <Pressable onPress={() => router.push({ pathname: "/order/edit", params: { id: order.id } })} style={{ paddingHorizontal: 12 }}>
@@ -105,9 +106,9 @@ export default function OrderDetails() {
 
       <Card style={late ? { borderColor: colors.danger } : undefined}>
         <Row>
-          <Text style={s.bold}>الحالة</Text>
+          <Text style={s.bold}>{t("status")}</Text>
           <Row>
-            {late && <Badge label={`متأخر ${formatDuration(minutesSince(order.createdAt))}`} color={colors.danger} />}
+            {late && <Badge label={t("late_x", { x: formatDuration(minutesSince(order.createdAt)) })} color={colors.danger} />}
             <Badge label={orderStatusLabel[order.status]} color={orderStatusColor[order.status]} />
           </Row>
         </Row>
@@ -121,28 +122,28 @@ export default function OrderDetails() {
             ))}
           </View>
         )}
-        <Muted style={{ marginTop: 10 }}>أُنشئ {formatDate(order.createdAt)}</Muted>
+        <Muted style={{ marginTop: 10 }}>{t("created_x", { x: formatDate(order.createdAt) })}</Muted>
         {order.deliveredAt && (
           <Muted>
-            سُلّم {formatDate(order.deliveredAt)} · خلال {formatDuration(Math.round((order.deliveredAt - order.createdAt) / 60000))}
+            {t("delivered_x", { x: formatDate(order.deliveredAt), y: formatDuration(Math.round((order.deliveredAt - order.createdAt) / 60000)) })}
           </Muted>
         )}
-        {!closed && <Muted>مضى {formatDuration(minutesSince(order.createdAt))} على الطلب</Muted>}
-        {risk && (
+        {!closed && <Muted>{t("elapsed_x", { x: formatDuration(minutesSince(order.createdAt)) })}</Muted>}
+        {risk && isManager && (
           <Muted style={{ marginTop: 4, color: risk.level === "ok" ? colors.success : risk.level === "medium" ? colors.warning : colors.danger }}>
             ⏱️ الوصول المتوقع خلال ~{risk.remaining} د (الإجمالي {risk.expectedTotal} د من {company.slaMinutes}) · {risk.reason}
           </Muted>
         )}
-        {order.status === "assigned" && !order.acceptedAt && <Muted style={{ marginTop: 4, color: colors.purple }}>بانتظار قبول السائق للطلب</Muted>}
-        {order.status === "cancelled" && order.cancelReason ? <Muted style={{ marginTop: 4, color: colors.danger }}>سبب الإلغاء: {order.cancelReason}</Muted> : null}
+        {order.status === "assigned" && !order.acceptedAt && <Muted style={{ marginTop: 4, color: colors.purple }}>{t("waiting_accept_full")}</Muted>}
+        {order.status === "cancelled" && order.cancelReason ? <Muted style={{ marginTop: 4, color: colors.danger }}>{t("cancel_reason_x", { x: order.cancelReason })}</Muted> : null}
       </Card>
 
       {order.status === "assigned" && (
-        <Button label="تم الاستلام من المطعم" icon="bag-check-outline" onPress={() => driverPickup(order.id)} style={{ marginBottom: 12 }} />
+        <Button label={t("picked_from_restaurant")} icon="bag-check-outline" onPress={() => driverPickup(order.id)} style={{ marginBottom: 12 }} />
       )}
       {order.status === "picked" && (
         <Button
-          label="تسليم الطلب (مع الإثبات)"
+          label={t("deliver_with_proof")}
           icon="checkmark-done-circle-outline"
           onPress={() => router.push({ pathname: "/driver/deliver", params: { id: order.id } })}
           style={{ marginBottom: 12, backgroundColor: colors.success, borderColor: colors.success }}
@@ -167,21 +168,21 @@ export default function OrderDetails() {
 
       {proof && (
         <Card style={{ borderColor: colors.success }}>
-          <Title>📋 إثبات التسليم</Title>
+          <Title>{t("proof")}</Title>
           <Text style={s.text}>
-            {proof.otpVerified ? "✅ رمز العميل صحيح" : "⚠️ بدون رمز العميل"} · {formatDate(proof.createdAt)}
+            {proof.otpVerified ? t("otp_ok") : t("otp_missing")} · {formatDate(proof.createdAt)}
           </Text>
           {proof.lat != null && proof.lng != null && (
             <Pressable onPress={() => Linking.openURL(`https://www.google.com/maps?q=${proof.lat},${proof.lng}`)}>
               <Text style={{ color: colors.primary, marginTop: 4, textAlign: "left" }}>
-                📍 موقع التسليم {proof.lat.toFixed(5)}, {proof.lng.toFixed(5)}
+                {t("proof_location")} {proof.lat.toFixed(5)}, {proof.lng.toFixed(5)}
               </Text>
             </Pressable>
           )}
           {proof.photoUrl ? <Image source={{ uri: proof.photoUrl }} style={{ width: "100%", height: 220, borderRadius: 12, marginTop: 10 }} resizeMode="cover" /> : null}
           {proof.signatureSvg ? (
             <View style={{ marginTop: 10 }}>
-              <Muted>توقيع العميل</Muted>
+              <Muted>{t("customer_signature")}</Muted>
               <SignatureView svg={proof.signatureSvg} />
             </View>
           ) : null}
@@ -192,13 +193,13 @@ export default function OrderDetails() {
         <Card>
           {rating && (
             <>
-              <Title>⭐ تقييم العميل</Title>
+              <Title>{t("customer_rating")}</Title>
               <Row>
-                <Text style={s.text}>السائق</Text>
+                <Text style={s.text}>{t("driver")}</Text>
                 <Stars value={rating.driverStars} size={18} />
               </Row>
               <Row style={{ marginTop: 4 }}>
-                <Text style={s.text}>الخدمة</Text>
+                <Text style={s.text}>{t("service")}</Text>
                 <Stars value={rating.serviceStars} size={18} />
               </Row>
               {rating.comment ? <Muted style={{ marginTop: 6 }}>«{rating.comment}»</Muted> : null}
@@ -206,7 +207,7 @@ export default function OrderDetails() {
           )}
           {orderComplaints.map((c) => (
             <Pressable key={c.id} onPress={() => router.push("/complaints")} style={{ marginTop: rating ? 10 : 0 }}>
-              <Text style={[s.bold, { color: colors.danger }]}>📣 شكوى ({complaintCategory[c.category] ?? c.category})</Text>
+              <Text style={[s.bold, { color: colors.danger }]}>{t("complaint_x", { x: complaintCategory[c.category] ?? c.category })}</Text>
               <Muted>{c.message}</Muted>
             </Pressable>
           ))}
@@ -214,32 +215,32 @@ export default function OrderDetails() {
       )}
 
       <Card>
-        <Title>تفاصيل الطلب</Title>
+        <Title>{t("title_order_details")}</Title>
         <Text style={s.text}>{order.items}</Text>
-        {order.notes && <Muted style={{ marginTop: 6 }}>ملاحظات: {order.notes}</Muted>}
+        {order.notes && <Muted style={{ marginTop: 6 }}>{t("notes_x", { x: order.notes })}</Muted>}
         <Divider />
         <Row>
-          <Text style={s.muted}>قيمة الطلب</Text>
+          <Text style={s.muted}>{t("order_value")}</Text>
           <Text style={s.text}>{formatMoney(order.amount)}</Text>
         </Row>
         <Row style={{ marginTop: 4 }}>
-          <Text style={s.muted}>رسوم التوصيل</Text>
+          <Text style={s.muted}>{t("delivery_fee")}</Text>
           <Text style={s.text}>{formatMoney(order.deliveryFee)}</Text>
         </Row>
         <Row style={{ marginTop: 6 }}>
-          <Text style={s.bold}>الإجمالي</Text>
+          <Text style={s.bold}>{t("total")}</Text>
           <Text style={[s.bold, { color: colors.primary }]}>{formatMoney(order.amount + order.deliveryFee)}</Text>
         </Row>
         <Row style={{ marginTop: 6 }}>
-          <Text style={s.muted}>طريقة الدفع</Text>
-          <Text style={s.text}>{order.paymentMethod === "cash" ? "💵 كاش عند الاستلام" : "💳 مدفوع مسبقاً"}</Text>
+          <Text style={s.muted}>{t("payment_method")}</Text>
+          <Text style={s.text}>{order.paymentMethod === "cash" ? t("pay_cash") : t("pay_paid")}</Text>
         </Row>
         {order.cashCollected != null && (
           <Row style={{ marginTop: 6 }}>
-            <Text style={s.muted}>الكاش المستلم من العميل</Text>
+            <Text style={s.muted}>{t("cash_received")}</Text>
             <Text style={[s.bold, { color: order.cashCollected + 0.0005 < order.amount + order.deliveryFee ? colors.danger : colors.success }]}>
               {formatMoney(order.cashCollected)}
-              {order.cashCollected + 0.0005 < order.amount + order.deliveryFee ? " ⚠️ ناقص" : " ✓"}
+              {order.cashCollected + 0.0005 < order.amount + order.deliveryFee ? t("short_mark") : " ✓"}
             </Text>
           </Row>
         )}
@@ -247,7 +248,7 @@ export default function OrderDetails() {
 
       <Contact
         icon="restaurant-outline"
-        title="المطعم"
+        title={t("restaurant")}
         name={restaurant?.name}
         sub={restaurant?.address}
         phone={restaurant?.phone}
@@ -255,7 +256,7 @@ export default function OrderDetails() {
       />
       <Contact
         icon="person-outline"
-        title="العميل"
+        title={t("customer")}
         name={customer?.name}
         sub={order.address}
         phone={customer?.phone}
@@ -265,7 +266,7 @@ export default function OrderDetails() {
       />
 
       <Card>
-        <Title>السائق</Title>
+        <Title>{t("driver")}</Title>
         {driver ? (
           <Row>
             <Pressable onPress={() => router.push(`/driver/${driver.id}`)} style={{ flex: 1 }}>
@@ -274,12 +275,12 @@ export default function OrderDetails() {
             </Pressable>
             <Row>
               <Badge label={driverStatusLabel[driver.status]} color={driverStatusColor[driver.status]} />
-              <IconButton icon="logo-whatsapp" color="#16A34A" bg="#DCFCE7" onPress={() => Linking.openURL(whatsappUrl(driver.phone, receipt()))} label="واتساب السائق" />
-              <IconButton icon="call" onPress={() => Linking.openURL(`tel:${driver.phone}`)} label="اتصال" />
+              <IconButton icon="logo-whatsapp" color="#16A34A" bg="#DCFCE7" onPress={() => Linking.openURL(whatsappUrl(driver.phone, receipt()))} label={t("whatsapp_driver")} />
+              <IconButton icon="call" onPress={() => Linking.openURL(`tel:${driver.phone}`)} label={t("call")} />
             </Row>
           </Row>
         ) : (
-          <Muted>ما تم تعيين سائق.</Muted>
+          <Muted>{t("no_driver_assigned")}</Muted>
         )}
         {!closed && isManager && (
           <>
@@ -328,7 +329,7 @@ export default function OrderDetails() {
 
       {timeline.length > 0 && (
         <Card>
-          <Title>🕒 سجل الطلب</Title>
+          <Title>{t("timeline")}</Title>
           {timeline.map((e) => (
             <Row key={e.id} style={{ justifyContent: "flex-start", alignItems: "flex-start", marginBottom: 6 }}>
               <Text style={[s.muted, { width: 52 }]}>{formatTime(e.createdAt)}</Text>
@@ -344,10 +345,10 @@ export default function OrderDetails() {
         </Card>
       )}
 
-      <Button label="إرسال حالة الطلب للعميل" variant="outline" icon="logo-whatsapp" onPress={sendToCustomer} style={{ marginBottom: 10 }} />
+      <Button label={t("send_status")} variant="outline" icon="logo-whatsapp" onPress={sendToCustomer} style={{ marginBottom: 10 }} />
       <Row style={{ marginBottom: 10 }}>
-        <Button label="نسخ رابط التتبع" variant="outline" icon="link-outline" onPress={copyLink} style={{ flex: 1 }} />
-        <Button label="مشاركة الفاتورة" variant="outline" icon="document-text-outline" onPress={() => Share.share({ message: receipt() })} style={{ flex: 1 }} />
+        {isManager && <Button label="نسخ رابط التتبع" variant="outline" icon="link-outline" onPress={copyLink} style={{ flex: 1 }} />}
+        <Button label={t("share_receipt")} variant="outline" icon="document-text-outline" onPress={() => Share.share({ message: receipt() })} style={{ flex: 1 }} />
       </Row>
       {isManager && <Button
         label="إعادة نفس الطلب"
@@ -410,16 +411,16 @@ function Contact({
           <Ionicons name={icon} size={22} color={colors.primary} />
           <View style={{ flex: 1 }}>
             <Muted>{title}</Muted>
-            <Text style={s.bold}>{name ?? "محذوف"}</Text>
+            <Text style={s.bold}>{name ?? t("deleted")}</Text>
             {sub && <Muted>{sub}</Muted>}
           </View>
         </View>
         <Row>
-          {mapUrl && <IconButton icon="navigate" onPress={() => Linking.openURL(mapUrl)} label="الخريطة" />}
+          {mapUrl && <IconButton icon="navigate" onPress={() => Linking.openURL(mapUrl)} label={t("map")} />}
           {phone && whatsapp && (
-            <IconButton icon="logo-whatsapp" color="#16A34A" bg="#DCFCE7" onPress={() => Linking.openURL(whatsappUrl(phone))} label="واتساب" />
+            <IconButton icon="logo-whatsapp" color="#16A34A" bg="#DCFCE7" onPress={() => Linking.openURL(whatsappUrl(phone))} label={t("whatsapp")} />
           )}
-          {phone && <IconButton icon="call" onPress={() => Linking.openURL(`tel:${phone}`)} label="اتصال" />}
+          {phone && <IconButton icon="call" onPress={() => Linking.openURL(`tel:${phone}`)} label={t("call")} />}
         </Row>
       </Row>
     </Card>
