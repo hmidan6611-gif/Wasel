@@ -7,11 +7,12 @@ import { LanguagePicker } from "./LanguagePicker";
 import { supabase } from "../supabase";
 import { colors, F } from "../theme";
 import { Logo } from "./Logo";
+import { type Fx, FxBackdrop, FxCard, FxMessage, useLoginFx } from "./LoginFx";
 import { Button, Field, Muted, s, Segmented } from "./ui";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { StyleSheet } from "react-native";
 
-function Shell({ children, subtitle = t("app_tagline") }: { children: React.ReactNode; subtitle?: string }) {
+function Shell({ children, subtitle = t("app_tagline"), fx }: { children: React.ReactNode; subtitle?: string; fx?: Fx }) {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.primary }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <View style={[StyleSheet.absoluteFill, { overflow: "hidden" }]} pointerEvents="none">
@@ -27,6 +28,7 @@ function Shell({ children, subtitle = t("app_tagline") }: { children: React.Reac
         <View style={{ position: "absolute", width: 320, height: 320, borderRadius: 160, backgroundColor: "#fff", opacity: 0.05, top: -120, left: -100 }} />
         <View style={{ position: "absolute", width: 220, height: 220, borderRadius: 110, backgroundColor: colors.accent, opacity: 0.1, bottom: -70, right: -60 }} />
       </View>
+      {fx && <FxBackdrop fx={fx} />}
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: 24, maxWidth: 520, width: "100%", alignSelf: "center" }} keyboardShouldPersistTaps="handled">
         <View style={{ alignItems: "center", marginBottom: 28 }}>
           <Logo />
@@ -48,25 +50,35 @@ export function LoginScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const fx = useLoginFx();
 
   const submit = async () => {
-    if (!email.trim() || password.length < 6) return notify(t("missing"), t("missing_creds"));
-    if (mode === "signup" && !name.trim()) return notify(t("missing"), t("missing_name"));
+    if (busy) return;
+    const bad = [!email.trim() && "email", password.length < 6 && "password", mode === "signup" && !name.trim() && "name"].filter(Boolean) as string[];
+    if (bad.length) return fx.errorEvent(bad.includes("name") && bad.length === 1 ? t("missing_name") : t("missing_creds"), bad);
     setBusy(true);
+    fx.setMsg(null);
     if (mode === "login") {
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-      if (error) notify(t("login_fail_title"), t("login_fail"));
+      if (error) fx.errorEvent(t("login_fail"), ["email", "password"]);
+      else fx.successEvent();
     } else {
       const { data, error } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { name: name.trim() } } });
-      if (error) notify(t("error"), error.message);
-      else if (!data.session) notify(t("account_created_title"), t("account_created"));
+      if (error) fx.errorEvent(error.message, ["email"]);
+      else if (!data.session) fx.successEvent(t("account_created"));
+      else fx.successEvent();
     }
     setBusy(false);
   };
 
+  const edit = (f: string, set: (v: string) => void) => (v: string) => {
+    set(v);
+    fx.clearField(f);
+  };
+
   return (
-    <Shell>
-      <View style={[s.card, { padding: 20 }]}>
+    <Shell fx={fx}>
+      <FxCard fx={fx} style={[s.card, { padding: 20 }]}>
         <Segmented
           options={[
             { value: "login", label: t("login") },
@@ -76,14 +88,29 @@ export function LoginScreen() {
           onChange={setMode}
         />
         <View style={{ height: 16 }} />
-        {mode === "signup" && <Field label={t("name")} value={name} onChangeText={setName} autoComplete="name" />}
-        <Field label={t("email")} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
-        <Field label={t("password")} value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" />
+        {mode === "signup" && <Field label={t("name")} value={name} onChangeText={edit("name", setName)} autoComplete="name" error={fx.isBad("name")} />}
+        <Field
+          label={t("email")}
+          value={email}
+          onChangeText={edit("email", setEmail)}
+          autoCapitalize="none"
+          keyboardType="email-address"
+          autoComplete="email"
+          error={fx.isBad("email")}
+        />
+        <Field
+          label={t("password")}
+          value={password}
+          onChangeText={edit("password", setPassword)}
+          secureTextEntry
+          autoComplete="password"
+          error={fx.isBad("password")}
+          onSubmitEditing={submit}
+        />
         <Button label={busy ? t("wait") : mode === "login" ? t("enter") : t("create_account")} onPress={submit} disabled={busy} />
-        {mode === "signup" && (
-          <Muted style={{ marginTop: 12 }}>{t("signup_hint")}</Muted>
-        )}
-      </View>
+        <FxMessage fx={fx} />
+        {mode === "signup" && <Muted style={{ marginTop: 12 }}>{t("signup_hint")}</Muted>}
+      </FxCard>
     </Shell>
   );
 }

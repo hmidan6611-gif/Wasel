@@ -83,11 +83,15 @@ export function Badge({ label, color }: { label: string; color: string }) {
   );
 }
 
-export function Field({ label, ...props }: TextInputProps & { label: string }) {
+export function Field({ label, error, ...props }: TextInputProps & { label: string; error?: boolean }) {
   return (
     <View style={{ marginBottom: 14 }}>
-      <Text style={s.label}>{label}</Text>
-      <TextInput placeholderTextColor={colors.placeholder} {...props} style={[s.input, props.multiline && { minHeight: 80, textAlignVertical: "top" }]} />
+      <Text style={[s.label, error && { color: colors.danger }]}>{label}</Text>
+      <TextInput
+        placeholderTextColor={colors.placeholder}
+        {...props}
+        style={[s.input, props.multiline && { minHeight: 80, textAlignVertical: "top" }, error && { borderColor: colors.danger, borderWidth: 1.5, backgroundColor: colors.dangerBg }]}
+      />
     </View>
   );
 }
