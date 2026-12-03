@@ -17,13 +17,9 @@ const config: ExpoConfig = {
     backgroundColor: "#0F6B6E",
   },
   extra: {
-    // دعم الكتابة من اليمين لليسار
-    supportsRTL: true,
-    forcesRTL: true,
     apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? "",
     // رابط موقع التتبع بعد نشر نسخة الويب (مثال: https://wasel.expo.app)
     trackBaseUrl: process.env.EXPO_PUBLIC_TRACK_BASE_URL ?? "",
-    // هل فيه مفتاح Google Maps؟ بدونه الخريطة تقفّل التطبيق على أندرويد، فنعرض بديل
     // إشعارات السيرفر والتطبيق مقفول تحتاج مشروع EAS (اختياري)
     ...(process.env.EAS_PROJECT_ID ? { eas: { projectId: process.env.EAS_PROJECT_ID } } : {}),
   },

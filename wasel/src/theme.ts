@@ -101,9 +101,13 @@ export const F = {
   bold: "IBMPlexSansArabic_700Bold",
 };
 
-/** بداية السطر (اليمين): على الجوال RN يقلب start تلقائياً، وعلى الويب نحدد right صراحة */
-export const startEdge = (v: number) => (Platform.OS === "web" ? { right: v } : { start: v });
-export const paddingStartEdge = (v: number) => (Platform.OS === "web" ? { paddingRight: v } : { paddingStart: v });
+/** بداية السطر حسب اللغة: على الجوال RN يقلب start تلقائياً، وعلى الويب نحدد الجهة من dir الصفحة */
+const webRTL = () => typeof document === "undefined" || document.documentElement.dir !== "ltr";
+export const startEdge = (v: number) => (Platform.OS === "web" ? (webRTL() ? { right: v } : { left: v }) : { start: v });
+/** نهاية السطر (عكس startEdge) */
+export const endEdge = (v: number) => (Platform.OS === "web" ? (webRTL() ? { left: v } : { right: v }) : { end: v });
+export const paddingStartEdge = (v: number) =>
+  Platform.OS === "web" ? (webRTL() ? { paddingRight: v } : { paddingLeft: v }) : { paddingStart: v };
 
 /** ظل ناعم للبطاقات */
 export const shadow = {

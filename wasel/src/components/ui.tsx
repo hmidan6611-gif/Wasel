@@ -13,7 +13,7 @@ import {
   View,
   ViewStyle,
 } from "react-native";
-import { colors, F, onThemeChange, shadow } from "../theme";
+import { colors, endEdge, F, onThemeChange, shadow } from "../theme";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 export function Card({ children, style, onPress }: { children: React.ReactNode; style?: ViewStyle; onPress?: () => void }) {
@@ -183,7 +183,7 @@ export function Loading() {
 
 export function Fab({ onPress, icon = "add" }: { onPress: () => void; icon?: keyof typeof Ionicons.glyphMap }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [s.fab, pressed && { opacity: 0.85 }]}>
+    <Pressable onPress={onPress} style={({ pressed }) => [s.fab, endEdge(20), pressed && { opacity: 0.85 }]}>
       <Ionicons name={icon} size={28} color="#fff" />
     </Pressable>
   );
@@ -369,7 +369,6 @@ const buildStyles = () =>
   fab: {
     position: "absolute",
     bottom: 24,
-    left: 20,
     width: 58,
     height: 58,
     borderRadius: 29,

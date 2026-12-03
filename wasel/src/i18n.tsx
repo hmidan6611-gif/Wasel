@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { Platform } from "react-native";
+import { reloadAppAsync } from "expo";
+import { I18nManager, Platform } from "react-native";
 import { TR } from "./tr";
 
 /**
@@ -495,6 +496,31 @@ export function trDeep<T>(v: T): T {
   }) as T;
 }
 
+/** العربي والأردو من اليمين لليسار، والباقي (English، हिन्दी، বাংলা) من اليسار لليمين */
+export const isRTL = (l: Lang = current) => l === "ar" || l === "ur";
+
+/**
+ * يطبّق اتجاه الشاشة حسب اللغة.
+ * الويب: يغيّر dir على الصفحة مباشرة.
+ * الجوال: الاتجاه يتثبّت عند تشغيل التطبيق، فإذا تغيّر نعيد تحميل التطبيق مرة وحدة.
+ * يرجّع true إذا بدأ إعادة التحميل.
+ */
+function applyDirection(l: Lang): boolean {
+  const rtl = isRTL(l);
+  if (Platform.OS === "web") {
+    if (typeof document !== "undefined") {
+      document.documentElement.dir = rtl ? "rtl" : "ltr";
+      document.documentElement.lang = l;
+    }
+    return false;
+  }
+  I18nManager.allowRTL(rtl);
+  I18nManager.forceRTL(rtl);
+  if (I18nManager.isRTL === rtl) return false;
+  reloadAppAsync("language direction").catch(() => {});
+  return true;
+}
+
 export function LangProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<{ lang: Lang; chosen: boolean } | null>(null);
   useEffect(() => {
@@ -502,17 +528,18 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
       .then((v) => {
         const l = ORDER.includes(v as Lang) ? (v as Lang) : "ar";
         current = l;
+        if (applyDirection(l)) return;
         setState({ lang: l, chosen: !!v });
       })
       .catch(() => setState({ lang: "ar", chosen: false }));
   }, []);
-  useEffect(() => {
-    if (state && Platform.OS === "web" && typeof document !== "undefined") document.documentElement.lang = state.lang;
-  }, [state]);
   const setLang = useCallback((l: Lang) => {
     current = l;
-    AsyncStorage.setItem(KEY, l).catch(() => {});
-    setState({ lang: l, chosen: true });
+    AsyncStorage.setItem(KEY, l)
+      .catch(() => {})
+      .then(() => {
+        if (!applyDirection(l)) setState({ lang: l, chosen: true });
+      });
   }, []);
   if (!state) return null;
   return (

@@ -2,7 +2,7 @@ import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansA
 import { Stack, useGlobalSearchParams, usePathname } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
-import { I18nManager, Platform, View } from "react-native";
+import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "../src/auth";
 import { LangProvider, t, tr } from "../src/i18n";
@@ -15,15 +15,7 @@ import { supabase } from "../src/supabase";
 import { colors, F } from "../src/theme";
 import { ThemeModeProvider } from "../src/themeMode";
 
-// تفعيل اتجاه اليمين لليسار (قد يحتاج إعادة تشغيل التطبيق أول مرة)
-if (!I18nManager.isRTL) {
-  I18nManager.allowRTL(true);
-  I18nManager.forceRTL(true);
-}
-if (Platform.OS === "web" && typeof document !== "undefined") {
-  document.documentElement.dir = "rtl";
-  document.documentElement.lang = "ar";
-}
+// اتجاه الشاشة (يمين/يسار) يتحدد حسب اللغة في LangProvider (src/i18n.tsx)
 
 const header = () => ({
   headerStyle: { backgroundColor: colors.header },
