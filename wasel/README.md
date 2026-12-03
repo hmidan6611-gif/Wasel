@@ -171,3 +171,9 @@ EXPO_PUBLIC_TRACK_BASE_URL=https://اسم-موقعك.expo.app
 - **السائق** يشوف العنوان كبطاقات أرقام واضحة (قطعة/شارع/منزل…) بلغته، واسم المنطقة بالإنجليزي لغير العرب، والرقم الآلي ينسخ بضغطة.
 - **زر الملاحة**: الإحداثيات ← رابط الموقع ← بحث Google بصيغة «House 12, Street 5, Block 10, Salmiya, Kuwait».
 - بدون موقع دقيق: نستخدم مركز المنطقة التقريبي لترتيب السائقين والوقت المتوقع.
+
+## نسخة الويب (GitHub Pages)
+- مع كل تحديث على الفرع، سير العمل `.github/workflows/web-pages.yml` يبني نسخة الويب وينشرها على:
+  **https://hmidan6611-gif.github.io/Wasel/**
+- أول مرة فقط: من GitHub ← Settings ← Pages ← Source اختر **GitHub Actions**.
+- رابط تتبع العميل صار تلقائياً على نفس الرابط (`/Wasel/?track=...`) إلا إذا حطيت `EXPO_PUBLIC_TRACK_BASE_URL` كمتغير في الريبو.

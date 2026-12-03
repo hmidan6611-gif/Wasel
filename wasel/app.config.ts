@@ -71,6 +71,8 @@ const config: ExpoConfig = {
     ],
   ],
   experiments: {
+    // نسخة الويب على GitHub Pages تنخدم من /Wasel (يتحدد في سير عمل النشر)
+    ...(process.env.EXPO_BASE_URL ? { baseUrl: process.env.EXPO_BASE_URL } : {}),
     typedRoutes: false,
   },
 };
